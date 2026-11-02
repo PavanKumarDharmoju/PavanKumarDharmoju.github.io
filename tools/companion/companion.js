@@ -38,7 +38,7 @@ const DEFAULT_VOICE={sa:138.59,fine:0,cal:false};
 const newId=()=>'f'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
 const demoFlute=()=>({id:newId(),name:'G bass',key:'G',len:63,sa:392,est:392,fine:0,cal:false,demo:true});
 const savedS=store.get('settings',{});
-const S=Object.assign({cur:null,welcomed:false,inton:'et',vol:55,gap:1.4,strict:0,gate:-58,autoMute:false,stand:false,chime:true,click:true,bpm:54,alank:0,alLoop:true,egRange:'all'},savedS);
+const S=Object.assign({cur:null,welcomed:false,inton:'et',vol:55,gap:1.4,strict:0,gate:-58,autoMute:false,stand:false,chime:true,click:true,bpm:54,alank:0,alLoop:true,alPlay:false,egRange:'all',raga:'bilawal',taal:'teentaal',metroVol:70},savedS);
 if(!Array.isArray(S.inst)){
   /* migrate the earlier two-flute layout (E/F/Voice) */
   S.inst=[];
@@ -78,22 +78,70 @@ const loadBests=id=>store.get('bests:'+id,id==='F'?store.get('bests',{}):{});
 let bests=loadBests(curId());
 
 /* ================= notes ================= */
+/* key = swara letter: lowercase is komal, M is tivra Ma. Komal and tivra notes use half-holed fingerings on the flute. */
 const NOTES=[
- {id:'lpa', sg:'Pạ', name:'Low Pa', dev:'प़', semi:-5,ratio:3/4, holes:[1,1,1,1,1,1],over:false,air:25,aim:'deep',mouth:'“Hoo”',cue:'Warm, slow sigh. Barely more than breathing out.'},
- {id:'ldha',sg:'Dhạ',name:'Low Dha',dev:'ध़', semi:-3,ratio:5/6, holes:[1,1,1,1,1,0],over:false,air:32,aim:'deep',mouth:'“Hoo”',cue:'Slow, warm air, a touch faster than Low Pa. Keep the jaw dropped.'},
- {id:'lni', sg:'Nị', name:'Low Ni', dev:'ऩि',semi:-1,ratio:15/16,holes:[1,1,1,1,0,0],over:false,air:40,aim:'low', mouth:'“Hoo”',cue:'Relaxed and warm. Index finger flat on hole 4.'},
- {id:'sa',  sg:'Sa', name:'Sa',      dev:'सा', semi:0, ratio:1,   holes:[1,1,1,0,0,0],over:false,air:50,aim:'mid', mouth:'“Hoo”',cue:'Steady stream. This is home: tune it against the tanpura.'},
- {id:'re',  sg:'Re', name:'Re',      dev:'रे', semi:2, ratio:9/8, holes:[1,1,0,0,0,0],over:false,air:55,aim:'mid', mouth:'“Hoo”',cue:'Steady stream, a little faster than Sa.'},
- {id:'ga',  sg:'Ga', name:'Ga',      dev:'ग',  semi:4, ratio:5/4, holes:[1,0,0,0,0,0],over:false,air:60,aim:'mid', mouth:'“Hoo”',cue:'Steady stream. Keep the flute still as fingers lift.'},
- {id:'ma',  sg:'Ma', name:'Ma',      dev:'म',  semi:5, ratio:4/3, holes:[0.5,0,0,0,0,0],over:false,air:62,aim:'mid',mouth:'“Hoo”',cue:'Half-cover hole 1 only. Roll the finger back to open part of the hole; all other holes open.'},
- {id:'mpa', sg:'Pa', name:'Middle Pa',dev:'प', semi:7, ratio:3/2, holes:[1,1,1,1,1,1],over:true, air:80,aim:'high',mouth:'“Too”',cue:'Overblow: firm, narrow stream. Same fingers as Low Pa.'},
- {id:'mdha',sg:'Dha',name:'Middle Dha',dev:'ध',semi:9, ratio:5/3, holes:[1,1,1,1,1,0],over:true, air:84,aim:'high',mouth:'“Too”',cue:'Overblow: narrow, faster air. Same fingers as Low Dha.'},
- {id:'mni', sg:'Ni', name:'Middle Ni',dev:'नि',semi:11,ratio:15/8,holes:[1,1,1,1,0,0],over:true, air:88,aim:'high',mouth:'“Too”',cue:'Overblow: fast, focused stream. Same fingers as Low Ni.'},
- {id:'hsa', sg:"Sa'",name:"High Sa'",dev:'सं', semi:12,ratio:2,   holes:[1,1,1,0,0,0],over:true, air:92,aim:'top', mouth:'“Too”',cue:'Overblow: fast, narrow stream with lips slightly forward. Same fingers as Sa.'},
+ {id:'lpa', key:'P',sg:'Pạ', name:'Low Pa', dev:'प़', semi:-5,ratio:3/4, holes:[1,1,1,1,1,1],over:false,air:25,aim:'deep',mouth:'“Hoo”',cue:'Warm, slow sigh. Barely more than breathing out.'},
+ {id:'ldhak',key:'d',sg:'dhạ',name:'Low komal Dha',dev:'ध़॒',semi:-4,ratio:4/5,holes:[1,1,1,1,1,0.5],over:false,air:28,aim:'deep',mouth:'“Hoo”',komal:true,cue:'Half-cover hole 6: roll your right ring finger back to open part of it. Slow, warm air, close to Low Pa.'},
+ {id:'ldha',key:'D',sg:'Dhạ',name:'Low Dha',dev:'ध़', semi:-3,ratio:5/6, holes:[1,1,1,1,1,0],over:false,air:32,aim:'deep',mouth:'“Hoo”',cue:'Slow, warm air, a touch faster than Low Pa. Keep the jaw dropped.'},
+ {id:'lnik',key:'n',sg:'nị',name:'Low komal Ni',dev:'ऩि॒',semi:-2,ratio:9/10,holes:[1,1,1,1,0.5,0],over:false,air:36,aim:'low',mouth:'“Hoo”',komal:true,cue:'Half-cover hole 5 with your right middle finger; hole 6 open. Relaxed, warm air.'},
+ {id:'lni', key:'N',sg:'Nị', name:'Low Ni', dev:'ऩि',semi:-1,ratio:15/16,holes:[1,1,1,1,0,0],over:false,air:40,aim:'low', mouth:'“Hoo”',cue:'Relaxed and warm. Index finger flat on hole 4.'},
+ {id:'sa',  key:'S',sg:'Sa', name:'Sa',      dev:'सा', semi:0, ratio:1,   holes:[1,1,1,0,0,0],over:false,air:50,aim:'mid', mouth:'“Hoo”',cue:'Steady stream. This is home: tune it against the tanpura.'},
+ {id:'rek', key:'r',sg:'re', name:'Komal Re',dev:'रे॒', semi:1, ratio:16/15,holes:[1,1,0.5,0,0,0],over:false,air:52,aim:'mid',mouth:'“Hoo”',komal:true,cue:'Half-cover hole 3. Steady stream, a little faster than Sa.'},
+ {id:'re',  key:'R',sg:'Re', name:'Re',      dev:'रे', semi:2, ratio:9/8, holes:[1,1,0,0,0,0],over:false,air:55,aim:'mid', mouth:'“Hoo”',cue:'Steady stream, a little faster than Sa.'},
+ {id:'gak', key:'g',sg:'ga', name:'Komal Ga',dev:'ग॒', semi:3, ratio:6/5, holes:[1,0.5,0,0,0,0],over:false,air:58,aim:'mid',mouth:'“Hoo”',komal:true,cue:'Hole 1 closed, hole 2 half-covered. Steady stream.'},
+ {id:'ga',  key:'G',sg:'Ga', name:'Ga',      dev:'ग',  semi:4, ratio:5/4, holes:[1,0,0,0,0,0],over:false,air:60,aim:'mid', mouth:'“Hoo”',cue:'Steady stream. Keep the flute still as fingers lift.'},
+ {id:'ma',  key:'m',sg:'Ma', name:'Ma',      dev:'म',  semi:5, ratio:4/3, holes:[0.5,0,0,0,0,0],over:false,air:62,aim:'mid',mouth:'“Hoo”',cue:'Half-cover hole 1 only. Roll the finger back to open part of the hole; all other holes open.'},
+ {id:'mat', key:'M',sg:'Má', name:'Tivra Ma',dev:'म॑', semi:6, ratio:45/32,holes:[0,0,0,0,0,0],over:false,air:65,aim:'mid',mouth:'“Hoo”',tivra:true,cue:'All six holes open. Steady stream, a touch faster than Ga.'},
+ {id:'mpa', key:'P',sg:'Pa', name:'Middle Pa',dev:'प', semi:7, ratio:3/2, holes:[1,1,1,1,1,1],over:true, air:80,aim:'high',mouth:'“Too”',cue:'Overblow: firm, narrow stream. Same fingers as Low Pa.'},
+ {id:'mdhak',key:'d',sg:'dha',name:'Middle komal Dha',dev:'ध॒',semi:8,ratio:8/5,holes:[1,1,1,1,1,0.5],over:true,air:82,aim:'high',mouth:'“Too”',komal:true,cue:'Overblow with hole 6 half-covered: the Low komal Dha fingering with faster, narrower air.'},
+ {id:'mdha',key:'D',sg:'Dha',name:'Middle Dha',dev:'ध',semi:9, ratio:5/3, holes:[1,1,1,1,1,0],over:true, air:84,aim:'high',mouth:'“Too”',cue:'Overblow: narrow, faster air. Same fingers as Low Dha.'},
+ {id:'mnik',key:'n',sg:'ni',name:'Middle komal Ni',dev:'नि॒',semi:10,ratio:9/5,holes:[1,1,1,1,0.5,0],over:true,air:86,aim:'high',mouth:'“Too”',komal:true,cue:'Overblow with hole 5 half-covered: the Low komal Ni fingering with faster air.'},
+ {id:'mni', key:'N',sg:'Ni', name:'Middle Ni',dev:'नि',semi:11,ratio:15/8,holes:[1,1,1,1,0,0],over:true, air:88,aim:'high',mouth:'“Too”',cue:'Overblow: fast, focused stream. Same fingers as Low Ni.'},
+ {id:'hsa', key:'S',sg:"Sa'",name:"High Sa'",dev:'सं', semi:12,ratio:2,   holes:[1,1,1,0,0,0],over:true, air:92,aim:'top', mouth:'“Too”',cue:'Overblow: fast, narrow stream with lips slightly forward. Same fingers as Sa.'},
 ];
 const NOTE=Object.fromEntries(NOTES.map(n=>[n.id,n]));
-const GROUPS=[{label:'Low · mandra',ids:['lpa','ldha','lni']},{label:'Middle · madhya',ids:['sa','re','ga','ma']},{label:'Overblown',ids:['mpa','mdha','mni','hsa']}];
-const noteClass=n=>n.semi<0?'low':n.over?'over':'';
+
+/* ================= ragas ================= */
+/* sw = the raga's swaras (S r R g G m M P d D n N; lowercase komal, M tivra). In aroha, avaroha and pakad a trailing
+   "." is the lower octave and "'" the upper; commas separate phrases. tanpura = first string when the raga skips Pa. */
+const RAGAS=[
+ {id:'bilawal',name:'Bilawal',thaat:'Bilawal',sw:'SRGmPDN',aroha:"S R G m P D N S'",avaroha:"S' N D P m G R S",vadi:'Dha',samvadi:'Ga',time:'Morning'},
+ {id:'yaman',name:'Yaman',thaat:'Kalyan',sw:'SRGMPDN',aroha:"N. R G M D N S'",avaroha:"S' N D P M G R S",pakad:"N. R G R S, P M G R S",vadi:'Ga',samvadi:'Ni',time:'Evening'},
+ {id:'bhupali',name:'Bhupali',thaat:'Kalyan',sw:'SRGPD',aroha:"S R G P D S'",avaroha:"S' D P G R S",pakad:"G R S D., S R G, P G D P G R S",vadi:'Ga',samvadi:'Dha',time:'Evening'},
+ {id:'durga',name:'Durga',thaat:'Bilawal',sw:'SRmPD',aroha:"S R m P D S'",avaroha:"S' D P m R S",time:'Night'},
+ {id:'hamsadhwani',name:'Hamsadhwani',thaat:'Bilawal',sw:'SRGPN',aroha:"S R G P N S'",avaroha:"S' N P G R S",time:'Evening'},
+ {id:'shivranjani',name:'Shivranjani',thaat:'Kafi',sw:'SRgPD',aroha:"S R g P D S'",avaroha:"S' D P g R S",time:'Night'},
+ {id:'kafi',name:'Kafi',thaat:'Kafi',sw:'SRgmPDn',aroha:"S R g m P D n S'",avaroha:"S' n D P m g R S",pakad:"S S R R g g m m P",vadi:'Pa',samvadi:'Sa',time:'Night'},
+ {id:'khamaj',name:'Khamaj',thaat:'Khamaj',sw:'SRGmPDnN',aroha:"S G m P D N S'",avaroha:"S' n D P m G R S",vadi:'Ga',samvadi:'Ni',time:'Night'},
+ {id:'desh',name:'Desh',thaat:'Khamaj',sw:'SRGmPDnN',aroha:"S R m P N S'",avaroha:"S' n D P m G R S",vadi:'Re',samvadi:'Pa',time:'Night'},
+ {id:'bhimpalasi',name:'Bhimpalasi',thaat:'Kafi',sw:'SRgmPDn',aroha:"n. S g m P n S'",avaroha:"S' n D P m g R S",vadi:'Ma',samvadi:'Sa',time:'Afternoon'},
+ {id:'bageshree',name:'Bageshree',thaat:'Kafi',sw:'SRgmDn',aroha:"n. S g m D n S'",avaroha:"S' n D m g R S",vadi:'Ma',samvadi:'Sa',time:'Night',tanpura:'m'},
+ {id:'bihag',name:'Bihag',thaat:'Bilawal',sw:'SRGmPDN',aroha:"N. S G m P N S'",avaroha:"S' N D P m G R S",pakad:"N. S G m P, G m G R S",vadi:'Ga',samvadi:'Ni',time:'Night'},
+ {id:'sarang',name:'Brindabani Sarang',thaat:'Kafi',sw:'SRmPnN',aroha:"S R m P N S'",avaroha:"S' n P m R S",vadi:'Re',samvadi:'Pa',time:'Midday'},
+ {id:'bhairav',name:'Bhairav',thaat:'Bhairav',sw:'SrGmPdN',aroha:"S r G m P d N S'",avaroha:"S' N d P m G r S",pakad:"G m d d P, G m r r S",vadi:'komal Dha',samvadi:'komal Re',time:'Dawn'},
+ {id:'bhairavi',name:'Bhairavi',thaat:'Bhairavi',sw:'SrgmPdn',aroha:"S r g m P d n S'",avaroha:"S' n d P m g r S",vadi:'Ma',samvadi:'Sa',time:'Morning'},
+ {id:'malkauns',name:'Malkauns',thaat:'Bhairavi',sw:'Sgmdn',aroha:"n. S g m d n S'",avaroha:"S' n d m g S",pakad:"m g, m d n d m, g m g S",vadi:'Ma',samvadi:'Sa',time:'Late night',tanpura:'m'},
+ {id:'jaunpuri',name:'Jaunpuri',thaat:'Asavari',sw:'SRgmPdn',aroha:"S R m P d n S'",avaroha:"S' n d P m g R S",vadi:'komal Dha',samvadi:'komal Ga',time:'Late morning'},
+ {id:'todi',name:'Miyan ki Todi',thaat:'Todi',sw:'SrgMPdN',aroha:"S r g M d N S'",avaroha:"S' N d P M g r S",vadi:'komal Dha',samvadi:'komal Ga',time:'Late morning'},
+ {id:'marwa',name:'Marwa',thaat:'Marwa',sw:'SrGMDN',aroha:"N. r G M D N S'",avaroha:"S' N D M G r S",vadi:'komal Re',samvadi:'Dha',time:'Sunset',tanpura:'N'},
+ {id:'puriya',name:'Puriya Dhanashree',thaat:'Purvi',sw:'SrGMPdN',aroha:"N. r G M P d N S'",avaroha:"S' N d P M G r S",time:'Sunset'},
+ {id:'chromatic',name:'All 12 swaras',thaat:'',sw:'SrRgGmMPdDnN',note:'Every komal and tivra note, for exploring fingerings and pitch.'},
+];
+const LOWID={P:'lpa',d:'ldhak',D:'ldha',n:'lnik',N:'lni'},MIDID={S:'sa',r:'rek',R:'re',g:'gak',G:'ga',m:'ma',M:'mat',P:'mpa',d:'mdhak',D:'mdha',n:'mnik',N:'mni'};
+const swId=t=>{const k=t.replace(/[.']/g,'');return t.endsWith('.')?LOWID[k]:t.endsWith("'")?(k==='S'?'hsa':undefined):MIDID[k];};
+/* "N. R G, P M G" -> [['lni','re','ga'],['mpa','mat','ga']] (one group per comma-separated phrase) */
+const parseSeq=s=>(s||'').split(',').map(p=>p.trim().split(/\s+/).filter(Boolean).map(swId)).filter(g=>g.length);
+const raga=()=>RAGAS.find(r=>r.id===S.raga)||RAGAS[0];
+/* AN = the notes in use: the selected raga's swaras from low Pa to upper Sa */
+let AN=[];
+function setActive(){const sw=raga().sw;AN=NOTES.filter(n=>sw.includes(n.key));}
+setActive();
+function noteGroups(){
+  return [{label:'Low · mandra',notes:AN.filter(n=>n.semi<0)},{label:'Middle · madhya',notes:AN.filter(n=>n.semi>=0&&!n.over)},
+    {label:isVoice()?"Upper · up to Sa'":'Overblown',notes:AN.filter(n=>n.over)}].filter(g=>g.notes.length);
+}
+const seqText=s=>parseSeq(s).map(g=>g.map(id=>NOTE[id].sg).join(' ')).join(', ');
+const noteClass=n=>(n.semi<0?'low':n.over?'over':'')+(n.komal?' komal':'');
 const saEff=()=>FL().sa*Math.pow(2,FL().fine/1200);
 const freqOf=n=>saEff()*(S.inton==='just'?n.ratio:Math.pow(2,n.semi/12));
 const WN_FLAT=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],WN_SHARP=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -142,7 +190,7 @@ function pluck(f,t,amp,dest){
 const drone={on:false,next:0,idx:0,timer:0,sess:null};
 function droneTick(){
   if(!drone.on) return;
-  const now=AC.currentTime,s3=isVoice()?saEff():saEff()/2,fs=[s3*0.75,s3,s3*Math.pow(2,3/1200),s3/2];
+  const now=AC.currentTime,s3=isVoice()?saEff():saEff()/2,fs=[s3*({m:2/3,N:15/16}[raga().tanpura]||0.75),s3,s3*Math.pow(2,3/1200),s3/2];
   while(drone.next<now+1.2){
     const i=drone.idx%4;
     pluck(fs[i],Math.max(drone.next,now+0.01),i===3?0.2:0.15,drone.sess);
@@ -342,7 +390,7 @@ function buildFrame(raw,t,gate,fh){
   }else{fh.f.length=0;fh.p=null;}
   return fr;
 }
-function nearestNote(f){let best=null,bc=1e9;for(const n of NOTES){const c=1200*Math.log2(f/freqOf(n));if(Math.abs(c)<Math.abs(bc)){bc=c;best=n;}}return{note:best,cents:bc};}
+function nearestNote(f){let best=null,bc=1e9;for(const n of AN){const c=1200*Math.log2(f/freqOf(n));if(Math.abs(c)<Math.abs(bc)){bc=c;best=n;}}return{note:best,cents:bc};}
 const tuneCls=c=>Math.abs(c)<=15?'intune':c<0?'flat':'sharp';
 function classify(fr,tgt){
   if(!fr.loud) return{cls:'silent'};
@@ -480,7 +528,7 @@ function drawTrace(cv,frames,tEnd,span,target){
   g.fillStyle=C.lowband;g.fillRect(padL,y(-0.5),W-padL,y(lo)-y(-0.5));
   if(target){const s=semOf(freqOf(target));g.fillStyle=C.band;g.fillRect(padL,y(s+0.25),W-padL,Math.max(2,y(s-0.25)-y(s+0.25)));}
   g.font='600 12px Eczar, Georgia, serif';g.textBaseline='middle';
-  for(const n of NOTES){const yy=y(semOf(freqOf(n)));g.strokeStyle=C.line;g.lineWidth=1;g.beginPath();g.moveTo(padL,yy);g.lineTo(W,yy);g.stroke();g.fillStyle=target&&target.id===n.id?C.ok:n.semi<0?'#D6B072':n.over?C.acc:C.muted;g.fillText(n.sg,4,yy);}
+  for(const n of AN){const yy=y(semOf(freqOf(n)));g.strokeStyle=C.line;g.lineWidth=1;g.beginPath();g.moveTo(padL,yy);g.lineTo(W,yy);g.stroke();g.fillStyle=target&&target.id===n.id?C.ok:n.semi<0?'#D6B072':n.over?C.acc:C.muted;g.fillText(n.sg,4,yy);}
   const x=t=>padL+(t-(tEnd-span))/span*(W-padL);
   let prev=null;
   for(const fr of frames){
@@ -560,11 +608,12 @@ const IC={
   stop:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>',
   mic:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   drone:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v12"/><circle cx="12" cy="18" r="3.5"/><path d="M9.5 5.5h5M9.5 8.5h5"/></svg>',
-  speaker:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>'
+  speaker:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',
+  metro:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5l3.5 18H6z"/><path d="M12 16l5.5-9"/><path d="M8 17h8"/></svg>'
 };
 function buildRefs(){
   const el=$('#refs');let h='';
-  GROUPS.forEach((g,gi)=>{if(gi) h+='<span class="sep" aria-hidden="true"></span>';g.ids.forEach(id=>{const n=NOTE[id];h+=`<button class="ref ${noteClass(n)}" data-ref="${id}" aria-pressed="false" title="Play ${n.name}"><b>${n.sg}</b><small></small></button>`;});});
+  noteGroups().forEach((g,gi)=>{if(gi) h+='<span class="sep" aria-hidden="true"></span>';g.notes.forEach(n=>{h+=`<button class="ref ${noteClass(n)}" data-ref="${n.id}" aria-pressed="false" title="Play ${n.name}"><b>${n.sg}</b><small></small></button>`;});});
   el.innerHTML=h;
 }
 function labelRefs(){$$('#refs .ref').forEach(b=>{b.querySelector('small').textContent=western(freqOf(NOTE[b.dataset.ref])).name;});}
@@ -730,10 +779,12 @@ function chipUpdate(fr){
 /* ================= Tab 1 ================= */
 const T1={sel:NOTE[store.get('t1sel','ldha')]?store.get('t1sel','ldha'):'ldha',glow:false,follow:!!store.get('t1follow',false)};
 function buildPicker(){
-  $('#t1Picker').innerHTML=GROUPS.map(g=>`<div class="pick-group"><span class="eyebrow">${isVoice()&&g.ids[0]==='mpa'?'Upper · Pa to Sa\'':g.label}</span><div class="pick-row">${g.ids.map(id=>{const n=NOTE[id];return `<button class="pick ${noteClass(n)}" role="radio" data-pick="${id}" aria-checked="false" title="${n.name}">${n.sg}</button>`;}).join('')}</div></div>`).join('');
+  const r=raga(),info=[r.thaat&&`${r.thaat} thaat`,r.time,r.vadi&&`vadi ${r.vadi}, samvadi ${r.samvadi}`].filter(Boolean).join(' · ');
+  $('#t1Picker').innerHTML=`<p class="raga-line"><b>Raga ${r.name}</b>${info?' · '+info:''}${r.aroha?`<br><span>Aroha</span> ${seqText(r.aroha)} <span>· Avaroha</span> ${seqText(r.avaroha)}`:r.note?'<br>'+r.note:''}</p>`+
+    noteGroups().map(g=>`<div class="pick-group"><span class="eyebrow">${g.label}</span><div class="pick-row">${g.notes.map(n=>`<button class="pick ${noteClass(n)}" role="radio" data-pick="${n.id}" aria-checked="false" title="${n.name}">${n.sg}</button>`).join('')}</div></div>`).join('');
 }
 function renderT1(){
-  const n=NOTE[T1.sel],f=freqOf(n),w=western(f),leak=n.id==='lpa'||n.id==='ldha';
+  const n=NOTE[T1.sel],f=freqOf(n),w=western(f),leak=['lpa','ldhak','ldha'].includes(n.id);
   $('#t1Sg').textContent=n.sg;$('#t1Dev').textContent=n.dev;$('#t1Name').textContent=n.name;
   $('#t1West').textContent=`${w.name} · ${f.toFixed(1)} Hz`;$('#t1Over').hidden=!n.over||isVoice();
   $$('#t1Picker .pick').forEach(b=>b.setAttribute('aria-checked',b.dataset.pick===n.id));
@@ -753,6 +804,13 @@ const VTIPS={
   lpa:{r:'low',tip:'Low Pa is the tanpura\'s lowest string. Hum it first with lips closed, then open gently to “aa”.'},
   ldha:{r:'low',tip:'Drop the jaw a little more and keep the tone warm. Don\'t push to make it louder.'},
   lni:{r:'low',tip:'Ni leans toward Sa. Keep it close below Sa; it often slips flat.'},
+  ldhak:{r:'low',tip:'Komal Dha sits just above low Pa. Keep it close to Pa; it is easy to sing too high.'},
+  lnik:{r:'low',tip:'Komal Ni is a whole step below Sa. Keep the jaw relaxed and land it softly.'},
+  rek:{r:'mid',tip:'Komal Re hugs Sa. Sing it lower and closer to Sa than you expect.'},
+  gak:{r:'mid',tip:'Komal Ga sits between Re and Ga. Approach it from Re and stop early.'},
+  mat:{r:'mid',tip:'Tivra Ma leans up toward Pa. Keep it bright and a little higher than shuddha Ma.'},
+  mdhak:{r:'high',tip:'Komal Dha leans down toward Pa. Keep it close to Pa and don\'t push.'},
+  mnik:{r:'high',tip:'Komal Ni sits a whole step below upper Sa. Keep the tone open on “aa”.'},
   sa:{r:'mid',tip:'Your home note. Sing it with the tanpura and adjust until the wavering (beats) between you disappears.'},
   re:{r:'mid',tip:'A small step up from Sa. Keep the same open “aa” and steady breath.'},
   ga:{r:'mid',tip:'Ga blends with the tanpura when it sits a little lower than a piano note. Listen for it to lock in.'},
@@ -948,8 +1006,8 @@ const SYM=()=>isVoice()?SYMPTOMS_V:SYMPTOMS,symKey=()=>(isVoice()?'v':'f')+symSe
 let symSel='A';const symChecks={};
 function buildFix(){
   $('#symList').innerHTML=Object.entries(SYM()).map(([k,s])=>`<button class="sym" data-sym="${k}" aria-pressed="false"><span class="letter">${k}</span><span><b>${s.title}</b><small>${s.short}</small></span></button>`).join('');
-  $('#dgNote').innerHTML=NOTES.map(n=>`<option value="${n.id}">${n.sg} · ${n.name}</option>`).join('');
-  $('#dgNote').value='lpa';renderSym();
+  $('#dgNote').innerHTML=AN.map(n=>`<option value="${n.id}">${n.sg} · ${n.name}</option>`).join('');
+  $('#dgNote').value=AN[0].id;renderSym();
 }
 function renderSym(){
   $$('#symList .sym').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sym===symSel));
@@ -1033,13 +1091,13 @@ async function handleUpload(input,progWrap,progBar,done){
 const BLOCKS_F=[
   {id:'b1',min:5,title:'Blowing hole only',sub:'Eliminate the hiss and find the sweet spot. Hold one easy note (Sa) and chase a clear tone.'},
   {id:'b2',min:10,title:'Long notes & the Gravity Drop',sub:'Swara sadhana: hold each note as long as it stays clear, then step down from Sa to Low Pa.'},
-  {id:'b3',min:10,title:'Basic alankars',sub:'Four beginner patterns plus the Low Octave Lock. Slow and clean beats fast and airy.'},
+  {id:'b3',min:10,title:'Alankars and raga practice',sub:'Four alankars in the selected raga, the Low Octave Lock, and the raga\'s aroha, avaroha and pakad. Slow and clean beats fast and airy.'},
   {id:'b4',min:5,title:'Free play & ear training',sub:'Improvise slowly over the tanpura, then test your ear.'}
 ];
 const BLOCKS_V=[
   {id:'b1',min:5,title:'Omkar & Sa sadhana',sub:'Hum “Om”, then hold Sa on “aa” with the tanpura. Chase a clear, steady tone, not a loud one.'},
   {id:'b2',min:10,title:'Long notes & the kharaj drop',sub:'Hold each swara as long as it stays steady, then step down from Sa to low Pa in the Gravity Drop.'},
-  {id:'b3',min:10,title:'Basic alankars',sub:'Four beginner patterns plus the Low Octave Lock. Slow and in tune beats fast and loud.'},
+  {id:'b3',min:10,title:'Alankars and raga practice',sub:'Four alankars in the selected raga, the Low Octave Lock, and the raga\'s aroha, avaroha and pakad. Slow and in tune beats fast and loud.'},
   {id:'b4',min:5,title:'Free singing & ear training',sub:'Sing slowly over the tanpura, then test your ear.'}
 ];
 let BLOCKS=isVoice()?BLOCKS_V:BLOCKS_F;
@@ -1083,14 +1141,22 @@ function renderWeek(){
   for(let off=6;off>=0;off--){const d=new Date();d.setDate(d.getDate()-off);const n=doneCount(fmtKey(d));h+=`<div class="d ${off===0?'today':''}" title="${fmtKey(d)}: ${n} of 4 blocks"><i><b style="height:${n*25}%"></b></i>${W[d.getDay()]}</div>`;}
   $('#rzWeek').innerHTML=h;
 }
-const SCALE=['sa','re','ga','ma','mpa','mdha','mni','hsa'],RSC=[...SCALE].reverse();
-const AL=[
-  {name:'Alankar 1',sub:'Scale',aroh:SCALE.map(x=>[x]),avroh:RSC.map(x=>[x])},
-  {name:'Alankar 2',sub:'Pairs',aroh:SCALE.slice(0,7).map((x,i)=>[x,SCALE[i+1]]),avroh:RSC.slice(0,7).map((x,i)=>[x,RSC[i+1]])},
-  {name:'Alankar 3',sub:'Triplets',aroh:SCALE.slice(0,6).map((x,i)=>[x,SCALE[i+1],SCALE[i+2]]),avroh:RSC.slice(0,6).map((x,i)=>[x,RSC[i+1],RSC[i+2]])},
-  {name:'Alankar 4',sub:'Skips',aroh:SCALE.slice(0,6).map((x,i)=>[x,SCALE[i+2]]),avroh:RSC.slice(0,6).map((x,i)=>[x,RSC[i+2]])},
-  {name:'Low Octave Lock',sub:'Sa down to Low Pa and back',aroh:[['sa','lni','ldha','lpa','ldha','lni','sa']],avroh:[]}
-];
+/* Alankars use the selected raga's notes from Sa to upper Sa; raga patterns (aroha/avaroha, pakad) come after them. */
+let AL=[];
+function buildAL(){
+  const r=raga(),up=AN.filter(n=>n.semi>=0).map(n=>n.id),dn=[...up].reverse(),L=up.length,low=AN.filter(n=>n.semi<0).map(n=>n.id).reverse();
+  AL=[
+    {name:'Alankar 1',sub:'Scale',aroh:up.map(x=>[x]),avroh:dn.map(x=>[x])},
+    {name:'Alankar 2',sub:'Pairs',aroh:up.slice(0,L-1).map((x,i)=>[x,up[i+1]]),avroh:dn.slice(0,L-1).map((x,i)=>[x,dn[i+1]])},
+    {name:'Alankar 3',sub:'Triplets',aroh:up.slice(0,L-2).map((x,i)=>[x,up[i+1],up[i+2]]),avroh:dn.slice(0,L-2).map((x,i)=>[x,dn[i+1],dn[i+2]])},
+    {name:'Alankar 4',sub:'Skips',aroh:up.slice(0,L-2).map((x,i)=>[x,up[i+2]]),avroh:dn.slice(0,L-2).map((x,i)=>[x,dn[i+2]])}
+  ];
+  if(low.length) AL.push({name:'Low Octave Lock',sub:`Sa down to ${NOTE[low[low.length-1]].name} and back`,aroh:[['sa',...low,...low.slice(0,-1).reverse(),'sa']],avroh:[]});
+  if(r.aroha&&r.id!=='bilawal') AL.push({name:'Aroha · Avaroha',sub:`Raga ${r.name}: the way up and the way down`,aroh:parseSeq(r.aroha).flat().map(x=>[x]),avroh:parseSeq(r.avaroha).flat().map(x=>[x]),raga:true});
+  if(r.pakad) AL.push({name:'Pakad',sub:`Raga ${r.name}: the phrase that identifies it`,aroh:parseSeq(r.pakad),avroh:[],raga:true});
+  if(S.alank>=AL.length) S.alank=0;
+}
+buildAL();
 const alSeq=a=>[...AL[a].aroh.flat(),...AL[a].avroh.flat()];
 const F={running:false,idx:-1,count:0,rest:0,round:1,best:0,next:0,beatStart:0,frames:[],res:[],timer:0};
 function blockBody(b){
@@ -1101,12 +1167,12 @@ function blockBody(b){
   <div class="muted" style="margin-top:.7rem;font-size:.9rem">Personal bests (held in tune and clear)</div><div class="bests" id="rzBests"></div>
   <div class="row" style="margin-top:.9rem"><button class="btn" data-mic></button><button class="btn primary" data-goto="drop">Open the Gravity Drop</button></div>`;
   if(b.id==='b3') return `<div class="al-tabs" id="alTabs">${AL.map((a,i)=>`<button data-al="${i}" aria-pressed="false">${a.name}</button>`).join('')}</div><div id="alView"></div>
-  <div class="al-ctl"><button class="btn primary" id="alGo"></button><label class="field" for="alBpm"><span>Tempo <b class="mono" id="alBpmV"></b></span><input type="range" id="alBpm" min="40" max="120" step="2"></label><label class="check"><input type="checkbox" id="alClick"> Click</label><label class="check"><input type="checkbox" id="alLoop"> Loop</label><span class="muted" id="alStatus" style="font-size:.9rem"></span></div>
+  <div class="al-ctl"><button class="btn primary" id="alGo"></button><label class="field" for="alBpm"><span>Tempo <b class="mono" id="alBpmV"></b></span><input type="range" id="alBpm" min="30" max="240" step="1"></label><label class="check"><input type="checkbox" id="alClick"> Click</label><label class="check"><input type="checkbox" id="alLoop"> Loop</label><label class="check" title="Plays each note as it comes up so you can follow by ear. Use headphones if the mic is grading you."><input type="checkbox" id="alPlay"> Play notes</label><span class="muted" id="alStatus" style="font-size:.9rem"></span></div>
   <div class="diag-res" id="alScore" hidden></div>`;
   return `<div class="row"><button class="btn primary" id="rzDrone" aria-pressed="false"></button></div>
   <div style="margin-top:1rem"><b>Ear training</b> <span class="muted">· score <span class="mono" id="egScore">0 / 0</span></span></div>
-  <div class="row" style="margin-top:.5rem"><button class="btn primary" id="egPlay">Play a mystery note</button><button class="btn" id="egAgain" disabled>Hear again</button><button class="btn" id="egBack" disabled>${isVoice()?'Sing it back':'Play it back on the flute'}</button><select id="egRange" aria-label="Notes to include"><option value="all">All 11 notes</option><option value="low">Low Pa to Ma</option></select></div>
-  <div class="answers" id="egAns">${NOTES.map(n=>`<button class="pick ${noteClass(n)}" data-eg="${n.id}" title="${n.name}">${n.sg}</button>`).join('')}</div>
+  <div class="row" style="margin-top:.5rem"><button class="btn primary" id="egPlay">Play a mystery note</button><button class="btn" id="egAgain" disabled>Hear again</button><button class="btn" id="egBack" disabled>${isVoice()?'Sing it back':'Play it back on the flute'}</button><select id="egRange" aria-label="Notes to include"><option value="all">All notes in the raga</option><option value="low">Lower notes, up to Ma</option></select></div>
+  <div class="answers" id="egAns">${AN.map(n=>`<button class="pick ${noteClass(n)}" data-eg="${n.id}" title="${n.name}">${n.sg}</button>`).join('')}</div>
   <p id="egStatus" class="muted" style="margin-top:.6rem">Press "Play a mystery note", then tap the note you heard.</p>`;
 }
 function buildBlocks(){
@@ -1116,7 +1182,7 @@ function buildBlocks(){
       <div class="row"><button class="btn primary" data-blk-go="${b.id}"></button><button class="btn" data-blk-reset="${b.id}" aria-label="Reset timer">${'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'}</button><button class="btn" data-blk-skip="${b.id}" aria-label="Skip to next block"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/></svg></button></div>
       <label class="check"><input type="checkbox" data-blk-done="${b.id}" id="done-${b.id}"> Done today</label></div>
     <div class="blk-main"><h3>${b.title}</h3><p>${b.sub}</p>${blockBody(b)}</div></article>`).join('');
-  $('#alBpm').value=S.bpm;$('#alClick').checked=S.click;$('#alLoop').checked=S.alLoop;$('#egRange').value=S.egRange;
+  $('#alBpm').value=S.bpm;$('#alClick').checked=S.click;$('#alLoop').checked=S.alLoop;$('#alPlay').checked=S.alPlay;$('#egRange').value=S.egRange;
   renderBlocks();renderBests();renderAlankar();syncDrone();syncMic();
 }
 function renderBlocks(){
@@ -1130,7 +1196,7 @@ function renderBlocks(){
 }
 function renderBests(){
   const el=$('#rzBests');if(!el) return;
-  el.innerHTML=['lpa','ldha','lni','sa','re','ga','ma','mpa'].map(id=>`<span><b>${NOTE[id].sg}</b> <span class="mono">${bests[id]?secs(bests[id]):'—'}</span></span>`).join('');
+  el.innerHTML=AN.filter(n=>n.semi<=7).map(({id})=>`<span><b>${NOTE[id].sg}</b> <span class="mono">${bests[id]?secs(bests[id]):'—'}</span></span>`).join('');
   if(activeTab==='flute') $('#t1Best').textContent=bests[T1.sel]?secs(bests[T1.sel]):'—';
 }
 function rzLive(fr){
@@ -1141,15 +1207,16 @@ function rzLive(fr){
 function renderAlankar(){
   const a=AL[S.alank],seq=alSeq(S.alank);
   $$('#alTabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.al===S.alank));
-  let i=0;const grp=g=>`<span class="al-grp">${g.map(id=>`<span class="al-n" data-i="${i++}">${NOTE[id].sg}</span>`).join('')}</span>`;
-  $('#alView').innerHTML=`<div class="muted" style="font-size:.9rem;margin-bottom:.3rem">${a.sub}${a.avroh.length&&!isVoice()?' · overblow Pa, Dha, Ni and Sa\'':''}</div>`+
+  let i=0;const grp=g=>`<span class="al-grp">${g.map(id=>`<span class="al-n${NOTE[id].komal?' komal':''}" data-i="${i++}">${NOTE[id].sg}</span>`).join('')}</span>`;
+  $('#alView').innerHTML=`<div class="muted" style="font-size:.9rem;margin-bottom:.3rem">${a.sub}${!isVoice()&&seq.some(id=>NOTE[id].over)?' · overblow the notes from Pa up':''}</div>`+
     `<div class="al-line"><span class="lbl">${a.avroh.length?'Aroh':'Pattern'}</span>${a.aroh.map(grp).join('')}</div>`+
     (a.avroh.length?`<div class="al-line"><span class="lbl">Avroh</span>${a.avroh.map(grp).join('')}</div>`:'');
-  $('#alBpmV').textContent=S.bpm+' bpm';$('#alGo').innerHTML=F.running?IC.stop+'Stop':IC.play+'Start follow mode';
+  $('#alBpmV').textContent=S.bpm+' bpm';$('#alBpm').value=S.bpm;$('#alGo').innerHTML=F.running?IC.stop+'Stop':IC.play+'Start follow mode';
   $('#alStatus').textContent=F.running?'':`${seq.length} notes · ${coach.on?'grading with the mic':'turn on Listen to get graded'}`;
 }
 function fStart(){
   if(F.running) return fStop(true);
+  if(M.on){metroStop();toast('Metronome paused: follow mode keeps the beat.');}
   audio();F.running=true;F.idx=-1;F.count=4;F.rest=0;F.round=1;F.best=0;F.res=[];F.frames=[];F.next=performance.now()+150;$('#alScore').hidden=true;
   $$('#alView .al-n').forEach(e=>e.className='al-n');
   F.timer=setInterval(fTick,10);renderAlankar();wakeSync();
@@ -1184,6 +1251,7 @@ function fTick(){
   }
   if(F.idx===0) $$('#alView .al-n').forEach(e=>e.className='al-n');
   click(false);coach.override=NOTE[seq[F.idx]];
+  if(S.alPlay) playHz(freqOf(NOTE[seq[F.idx]]),Math.max(0.15,beat/1000*0.8));
   $$('#alView .al-n.cur').forEach(e=>e.classList.remove('cur'));
   const cur=$(`#alView .al-n[data-i="${F.idx}"]`);if(cur) cur.classList.add('cur');
   $('#alStatus').textContent=`${S.alLoop?`Round ${F.round} · `:''}${F.idx+1} / ${seq.length} · ${NOTE[seq[F.idx]].name}`;
@@ -1197,7 +1265,7 @@ function gradeNote(i,t0,t1,seq){
   F.res.push(r);if(el) el.classList.add('r-'+r);
 }
 const EG={note:null,score:0,total:0,answered:true};
-function egPool(){return S.egRange==='low'?NOTES.slice(0,7):NOTES;}
+function egPool(){return S.egRange==='low'?AN.filter(n=>n.semi<=6):AN;}
 /* The mystery note plays without lighting any note button, and live note readouts are hidden while it sounds. */
 function egHear(){if(!EG.note) return;playHz(freqOf(EG.note),1.5);EG.maskUntil=performance.now()+1900;}
 const egMasked=()=>performance.now()<(EG.maskUntil||0);
@@ -1227,9 +1295,13 @@ function buildTuner(){
   [[-50,'−50'],[0,'0'],[50,'+50']].forEach(([c,t])=>{const[x,y]=polar(R+16,c*1.2);s+=`<text class="tn-lab" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${t}</text>`;});
   s+=`<g class="tn-needle" id="tnNeedle" data-tone="idle"><line x1="160" y1="172" x2="160" y2="58"/><circle cx="160" cy="172" r="8" fill="#EBB453"/></g>`;
   $('#tnSvg').innerHTML=s;
-  const opts='<option value="page">Follow the page</option>'+NOTES.map(n=>`<option value="${n.id}">${n.sg} · ${n.name}</option>`).join('');
-  $('#coachTarget').innerHTML=opts;$('#recTarget').innerHTML='<option value="auto">Any note (auto)</option>'+NOTES.map(n=>`<option value="${n.id}">${n.sg} · ${n.name}</option>`).join('');
+  fillTargets();
   $('#noiseVal').textContent=`Gate ${S.gate} dB`;
+}
+function fillTargets(){
+  const opts=AN.map(n=>`<option value="${n.id}">${n.sg} · ${n.name}</option>`).join('');
+  $('#coachTarget').innerHTML='<option value="page">Follow the page</option>'+opts;$('#recTarget').innerHTML='<option value="auto">Any note (auto)</option>'+opts;
+  if(!AN.some(n=>n.id===coach.sel)) coach.sel='page';$('#coachTarget').value=coach.sel;
 }
 function coachLive(fr){
   if(openSheetName!=='coach') return;
@@ -1264,9 +1336,9 @@ async function selfTest(){
   if(coach.hp){try{coach.hp.disconnect();}catch(e){}}
   const tap=AC.createGain();refBus.connect(tap);tap.connect(coach.an);
   coach.testing=true;applyRefMute();refBus.gain.setValueAtTime(1,AC.currentTime);startLoop();
-  const grid=$('#stGrid');grid.innerHTML=NOTES.map(n=>`<div id="st-${n.id}"><b>${n.sg}</b>…</div>`).join('');$('#stSum').textContent='Testing…';
+  const grid=$('#stGrid');grid.innerHTML=AN.map(n=>`<div id="st-${n.id}"><b>${n.sg}</b>…</div>`).join('');$('#stSum').textContent='Testing…';
   const saved=coach.override;let pass=0;
-  for(const n of NOTES){
+  for(const n of AN){
     coach.override=n;refPlay(n.id);await sleep(420);
     const fs=[],sub=fr=>{if(fr&&fr.f) fs.push(fr);};coach.subs.add(sub);await sleep(380);coach.subs.delete(sub);
     const f=median(fs.map(x=>x.f)),c=f?1200*Math.log2(f/freqOf(n)):NaN,ok=isFinite(c)&&Math.abs(c)<=5,pu=fs.length?Math.round(avg(fs.map(x=>x.purity))):0;
@@ -1277,7 +1349,7 @@ async function selfTest(){
   try{refBus.disconnect(tap);tap.disconnect();}catch(e){}
   if(coach.on&&coach.hp) coach.hp.connect(coach.an);
   applyRefMute();btn.disabled=false;
-  $('#stSum').textContent=pass===NOTES.length?`All ${pass} notes passed. Second number is tone purity (a pure synthetic tone should read near 100).`:`${pass} of ${NOTES.length} passed. If several fail, reload the page and run it again.`;
+  $('#stSum').textContent=pass===AN.length?`All ${pass} notes passed. Second number is tone purity (a pure synthetic tone should read near 100).`:`${pass} of ${AN.length} passed. If several fail, reload the page and run it again.`;
 }
 function showRecording(an,file){
   track('recording_analyzed',{seconds:Math.round(an.duration/1000)});
@@ -1403,6 +1475,99 @@ function showSaBanner(f){
 }
 function hideSaBanner(){$('#saBanner').hidden=true;mm.midi=null;mm.acc=0;}
 
+/* ================= raga switching ================= */
+function buildRagaSel(){
+  const sel=$('#ragaSel');if(!sel) return;
+  sel.innerHTML=RAGAS.map(r=>`<option value="${r.id}">${r.name}${r.id==='bilawal'?' (all shuddha)':''}</option>`).join('');sel.value=raga().id;
+}
+function setRaga(id){
+  if(!RAGAS.some(r=>r.id===id)||id===S.raga) return;
+  if(F.running) fStop(true);
+  S.raga=id;saveS();setActive();buildAL();
+  if(!AN.some(n=>n.id===T1.sel)){T1.sel='sa';store.set('t1sel','sa');}
+  if(ref.id&&!AN.some(n=>n.id===ref.id)) refStop();
+  coach.fh={f:[],p:null};resetView();
+  buildRefs();labelRefs();buildPicker();buildFix();fillTargets();buildBlocks();renderT1();
+  const r=raga();track('raga_selected',{raga:r.id});
+  toast(r.aroha?`Raga ${r.name}: ${seqText(r.aroha)}`:`${r.name}: every komal and tivra note.`);
+}
+
+/* ================= metronome (taal) ================= */
+/* Beats are scheduled on the audio clock a little ahead, so the pulse stays steady even when the page is busy.
+   X = sam (the first beat), numbers = tali (clap), 0 = khali (wave); each sounds different. */
+const TAALS=[
+  {id:'teentaal',name:'Teentaal',vib:[4,4,4,4],marks:['X','2','0','3'],bols:'Dha Dhin Dhin Dha Dha Dhin Dhin Dha Dha Tin Tin Ta Ta Dhin Dhin Dha'},
+  {id:'ektaal',name:'Ektaal',vib:[2,2,2,2,2,2],marks:['X','0','2','0','3','4'],bols:'Dhin Dhin DhaGe TiRaKiTa Tu Na Kat Ta DhaGe TiRaKiTa Dhi Na'},
+  {id:'jhaptaal',name:'Jhaptaal',vib:[2,3,2,3],marks:['X','2','0','3'],bols:'Dhi Na Dhi Dhi Na Ti Na Dhi Dhi Na'},
+  {id:'rupak',name:'Rupak',vib:[3,2,2],marks:['0','1','2'],bols:'Tin Tin Na Dhi Na Dhi Na'},
+  {id:'keherwa',name:'Keherwa',vib:[4,4],marks:['X','0'],bols:'Dha Ge Na Ti Na Ka Dhi Na'},
+  {id:'dadra',name:'Dadra',vib:[3,3],marks:['X','0'],bols:'Dha Dhi Na Dha Ti Na'},
+  {id:'plain',name:'Plain beat',vib:[4],marks:['X'],bols:''}
+];
+const M={on:false,next:0,beat:0,timer:0,taps:[],bus:null};
+const taal=()=>TAALS.find(t=>t.id===S.taal)||TAALS[0];
+const laya=b=>b<60?'Vilambit (slow)':b<140?'Madhya (medium)':'Drut (fast)';
+function taalBeats(t){
+  const bols=t.bols?t.bols.split(' '):[],out=[];
+  t.vib.forEach((len,v)=>{for(let j=0;j<len;j++){const mark=j?'':t.marks[v];out.push({mark,bol:bols[out.length]||'',kind:j?'beat':mark==='X'?'sam':mark==='0'?'khali':'tali'});}});
+  return out;
+}
+function metroSound(t,kind){
+  const f={sam:1600,tali:1250,khali:700,beat:980}[kind],a={sam:0.6,tali:0.42,khali:0.32,beat:0.26}[kind],len=kind==='khali'?0.12:0.07;
+  const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();
+  o.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.01;g2.gain.value=0.3;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(a,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(M.bus);o.start(t);o2.start(t);o.stop(t+len+0.02);o2.stop(t+len+0.02);
+}
+function metroTick(){
+  if(!M.on) return;
+  const beats=taalBeats(taal()),spb=60/S.bpm;
+  while(M.next<AC.currentTime+0.12){
+    const i=M.beat%beats.length,b=beats[i];
+    metroSound(M.next,b.kind);
+    setTimeout(()=>metroShow(i,b.kind),Math.max(0,(M.next-AC.currentTime)*1000));
+    M.next+=spb;M.beat++;
+  }
+}
+function metroStart(){
+  audio();if(M.on) return;
+  if(!M.bus){M.bus=AC.createGain();M.bus.connect(master);}
+  M.bus.gain.value=volCurve(S.metroVol);
+  M.on=true;M.beat=0;M.next=AC.currentTime+0.08;metroTick();M.timer=setInterval(metroTick,25);
+  syncMetro();wakeSync();track('metronome_started',{taal:S.taal,bpm:S.bpm});
+}
+function metroStop(){if(!M.on) return;M.on=false;clearInterval(M.timer);metroShow(-1);syncMetro();wakeSync();}
+const metroToggle=()=>M.on?metroStop():metroStart();
+function metroShow(i,kind){
+  if(!M.on&&i>=0) return;
+  $$('#mtGrid .mt-cell').forEach(c=>c.classList.toggle('now',+c.dataset.i===i));
+  const b=$('#metroBtn');if(!b||i<0) return;
+  b.classList.remove('beat','sam');void b.offsetWidth;b.classList.add(kind==='sam'?'sam':'beat');
+}
+function buildMetroGrid(){
+  const g=$('#mtGrid');if(!g) return;
+  const beats=taalBeats(taal());let i=0;
+  g.innerHTML=taal().vib.map(len=>`<div class="mt-vib">${Array.from({length:len},()=>{const b=beats[i];return `<div class="mt-cell" data-i="${i}"><i>${b.mark}</i><b>${b.bol||'·'}</b><small>${++i}</small></div>`;}).join('')}</div>`).join('');
+}
+function syncMetro(){
+  const b=$('#metroBtn');if(b){b.innerHTML=IC.metro+(M.on?`${S.bpm}`:'Metronome');b.setAttribute('aria-pressed',M.on);}
+  const go=$('#mtGo');if(go) go.innerHTML=M.on?IC.stop+'Stop':IC.play+'Start';
+  const ts=$('#mtTaal');if(ts){if(!ts.options.length) ts.innerHTML=TAALS.map(t=>`<option value="${t.id}">${t.name}${t.id==='plain'?'':' · '+t.vib.reduce((a,c)=>a+c,0)+' beats'}</option>`).join('');ts.value=taal().id;}
+  const v=$('#mtVol');if(v) v.value=S.metroVol;
+  syncTempo();
+}
+/* follow mode and the metronome share one tempo */
+function syncTempo(){
+  setT('#mtBpmV',S.bpm);setT('#mtLaya',laya(S.bpm));const r=$('#mtBpm');if(r) r.value=S.bpm;
+  const ab=$('#alBpm');if(ab) ab.value=S.bpm;setT('#alBpmV',S.bpm+' bpm');
+  const b=$('#metroBtn');if(b&&M.on) b.innerHTML=IC.metro+S.bpm;
+}
+function setBpm(v){S.bpm=clamp(Math.round(v),30,240);saveS();syncTempo();}
+function tapTempo(){
+  const now=performance.now();M.taps=M.taps.filter(t=>now-t<2500).slice(-5);M.taps.push(now);
+  if(M.taps.length>=2) setBpm(60000/((M.taps[M.taps.length-1]-M.taps[0])/(M.taps.length-1)));
+}
+
 /* ================= sheets, tabs, keyboard, wake lock ================= */
 let openSheetName=null,lastFocus=null;
 function openSheet(name){
@@ -1411,6 +1576,7 @@ function openSheet(name){
   if(name==='coach'){coachLive(coach.view);if(!coach.on) drawTrace($('#traceCv'),coach.trace,performance.now(),8000,currentTarget());}
   if(name==='settings') syncSettings();
   if(name==='inst'){renderInstSheet();renderAddForm();}
+  if(name==='metro'){buildMetroGrid();syncMetro();}
   const c=sh.querySelector('[data-close]');if(c) c.focus();
 }
 function closeSheet(){if(!openSheetName) return;$('#sheet-'+openSheetName).hidden=true;$('#scrim').hidden=true;openSheetName=null;if(lastFocus&&lastFocus.focus) lastFocus.focus();}
@@ -1427,7 +1593,7 @@ function setTab(t,initial){
 }
 let wakeSentinel=null;
 async function wakeSync(){
-  const need=D.running||!!RT.run||F.running;
+  const need=D.running||!!RT.run||F.running||M.on;
   try{
     if(need&&!wakeSentinel&&'wakeLock' in navigator){wakeSentinel=await navigator.wakeLock.request('screen');wakeSentinel.addEventListener('release',()=>{wakeSentinel=null;});}
     else if(!need&&wakeSentinel){await wakeSentinel.release();wakeSentinel=null;}
@@ -1464,6 +1630,12 @@ document.addEventListener('click',e=>{
   if(d.v&&t.parentElement.id==='inton'){S.inton=d.v;saveS();syncSettings();retune();return;}
   switch(t.id){
     case 'droneBtn':return droneToggle();
+    case 'metroBtn':return metroToggle();
+    case 'metroSet':return openSheet('metro');
+    case 'mtGo':return metroToggle();
+    case 'mtTap':return tapTempo();
+    case 'mtMinus':return setBpm(S.bpm-(e.shiftKey?5:1));
+    case 'mtPlus':return setBpm(S.bpm+(e.shiftKey?5:1));
     case 'coachChip':return openSheet('coach');
     case 'settingsBtn':return openSheet('settings');
     case 'standBtn':S.stand=!S.stand;saveS();syncSettings();return;
@@ -1507,6 +1679,9 @@ document.addEventListener('change',e=>{
     case 'standOn':S.stand=t.checked;saveS();syncSettings();return;
     case 'egRange':S.egRange=t.value;saveS();return;
     case 'alLoop':S.alLoop=t.checked;saveS();return;
+    case 'alPlay':S.alPlay=t.checked;saveS();return;
+    case 'ragaSel':return setRaga(t.value);
+    case 'mtTaal':S.taal=t.value;saveS();M.beat=0;buildMetroGrid();return;
     case 'addLen':renderAddForm();return;
     case 'saPick':setSaTo(440*Math.pow(2,(+t.value-69)/12),'','picked');return;
     case 'instSel':if(t.value==='__manage'){t.value=S.cur;openSheet('inst');}else setInstrument(t.value);return;
@@ -1526,7 +1701,8 @@ document.addEventListener('input',e=>{
     case 'strict':S.strict=+t.value;saveS();$('#strictV').textContent=(S.strict>0?'+':'')+S.strict;return;
     case 'gdMult':D.mult=+t.value;store.set('gdMult',D.mult);syncGdSettings();return;
     case 'gdReps':D.reps=+t.value;store.set('gdReps',D.reps);if(D.rep>D.reps) D.rep=D.reps;syncGdSettings();return;
-    case 'alBpm':S.bpm=+t.value;saveS();$('#alBpmV').textContent=S.bpm+' bpm';return;
+    case 'alBpm':case 'mtBpm':setBpm(+t.value);return;
+    case 'mtVol':S.metroVol=+t.value;saveS();if(M.bus) M.bus.gain.setTargetAtTime(volCurve(S.metroVol),AC.currentTime,0.05);return;
   }
 });
 document.addEventListener('keydown',e=>{
@@ -1544,6 +1720,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(k==='d'){droneToggle();return;}
+  if(k==='t'){metroToggle();return;}
   if(k==='m'){micToggle();return;}
   if(['1','2','3','4'].includes(k)&&!openSheetName){setTab(TABS[+k-1]);return;}
 });
@@ -1552,7 +1729,8 @@ window.addEventListener('resize',()=>{drawLadder();if(openSheetName==='coach') d
 /* ================= init ================= */
 coach.vsubs.add(chipUpdate);coach.vsubs.add(t1Live);coach.vsubs.add(coachLive);coach.vsubs.add(rzLive);
 coach.subs.add(fr=>{if(F.running&&fr) F.frames.push(fr);});
-buildRefs();buildGd();buildTuner();applyInstrument();
+if(!AN.some(n=>n.id===T1.sel)) T1.sel='sa';
+buildRagaSel();buildRefs();buildGd();buildTuner();applyInstrument();syncMetro();
 coach.subs.add(fr=>{if(fr) drawLadder();});
 $('#droneVol').value=S.vol;
 labelRefs();syncSettings();syncDrone();syncMic();renderWeek();

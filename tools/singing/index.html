@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Singing Companion · Free Tanpura, Sargam &amp; Pitch Trainer</title>
-<meta name="description" content="Free practice companion for Indian classical singing: tanpura drone, find your comfortable Sa, live pitch and tone coach, sargam trainer, low-note (kharaj) drills, troubleshooting and a daily riyaz timer. Runs entirely in your browser.">
+<meta name="description" content="Free practice companion for Indian classical singing: find your comfortable Sa, 20 ragas, tanpura drone, taal metronome, live pitch and tone coach, sargam trainer and a daily riyaz timer. Runs entirely in your browser.">
 <meta name="author" content="Pavan Kumar Dharmoju">
 <meta name="robots" content="index, follow, noai, noimageai">
 <meta name="googlebot" content="index, follow, noai, noimageai">
@@ -16,11 +16,11 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pixelsbypavan.com/tools/singing/">
 <meta property="og:title" content="Singing Companion: free tanpura, sargam and pitch trainer">
-<meta property="og:description" content="Free practice companion for Indian classical singing: tanpura drone, find your comfortable Sa, live pitch and tone coach, sargam trainer, low-note (kharaj) drills, troubleshooting and a daily riyaz timer. Runs entirely in your browser.">
+<meta property="og:description" content="Free practice companion for Indian classical singing: find your comfortable Sa, 20 ragas, tanpura drone, taal metronome, live pitch and tone coach, sargam trainer and a daily riyaz timer. Runs entirely in your browser.">
 <meta property="og:site_name" content="Pavan Kumar Dharmoju">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Singing Companion: free tanpura, sargam and pitch trainer">
-<meta name="twitter:description" content="Free practice companion for Indian classical singing: tanpura drone, find your comfortable Sa, live pitch and tone coach, sargam trainer, low-note (kharaj) drills, troubleshooting and a daily riyaz timer. Runs entirely in your browser.">
+<meta name="twitter:description" content="Free practice companion for Indian classical singing: find your comfortable Sa, 20 ragas, tanpura drone, taal metronome, live pitch and tone coach, sargam trainer and a daily riyaz timer. Runs entirely in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Eczar:wght@500;600;700&family=Hind:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -31,7 +31,7 @@
  "@type": "WebApplication",
  "name": "Singing Companion",
  "url": "https://pixelsbypavan.com/tools/singing/",
- "description": "Free practice companion for Indian classical singing: tanpura drone, find your comfortable Sa, live pitch and tone coach, sargam trainer, low-note (kharaj) drills, troubleshooting and a daily riyaz timer. Runs entirely in your browser.",
+ "description": "Free practice companion for Indian classical singing: find your comfortable Sa, 20 ragas, tanpura drone, taal metronome, live pitch and tone coach, sargam trainer and a daily riyaz timer. Runs entirely in your browser.",
  "applicationCategory": "EducationalApplication",
  "operatingSystem": "Any (runs in a web browser)",
  "browserRequirements": "Requires a modern browser; microphone optional",
@@ -47,7 +47,9 @@
   "Sargam trainer with live pitch feedback",
   "Kharaj (low-note) drill",
   "Voice troubleshooting",
-  "Daily riyaz timer with alankars and ear training"
+  "Daily riyaz timer with alankars and ear training",
+  "20 ragas with aroha, avaroha and pakad practice",
+  "Taal metronome (Teentaal, Ektaal, Jhaptaal, Rupak, Keherwa and Dadra)"
  ],
  "author": {
   "@type": "Person",
@@ -66,8 +68,16 @@
         <div><h1>Singing Companion</h1><small><span id="fluteName">Voice</span> · Sa <span id="saLabel" class="mono">G4 · 392.00 Hz</span></small></div>
       </div>
       <div class="sb-group">
+        <label class="eyebrow secondary" for="ragaSel">Raga</label>
+        <select id="ragaSel" class="inst-sel" aria-label="Raga"></select>
+      </div>
+      <div class="sb-group">
         <button class="btn" id="droneBtn" aria-pressed="false" title="Tanpura drone (D)"></button>
         <label class="vol" title="Tanpura volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span class="sr">Tanpura volume</span><input type="range" id="droneVol" min="0" max="100"></label>
+      </div>
+      <div class="sb-group">
+        <button class="btn" id="metroBtn" aria-pressed="false" title="Metronome (T)"></button>
+        <button class="btn icon-btn" id="metroSet" aria-label="Metronome tempo and taal" title="Tempo and taal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
       </div>
       <div class="sb-group">
         <button class="btn" data-mic aria-pressed="false" title="Listen with the microphone (M)"></button>
@@ -245,11 +255,14 @@
       <li><b>Tanpura and reference swaras</b> in your key, with equal or just (shruti) intonation.</li>
       <li><b>Kharaj drop</b>: a guided drill from Sa down to low Pa for a fuller, settled lower range.</li>
       <li><b>Why did my note fail?</b> Help for breathy low notes, landing sharp or flat, voice breaks and wobble.</li>
+      <li><b>Ragas</b>: choose from 20 ragas and the sargam ladder, reference swaras, tuner, tanpura and alankars follow it, with its aroha, avaroha and pakad to sing in follow mode.</li>
+      <li><b>Taal metronome</b> in Teentaal, Ektaal, Jhaptaal, Rupak, Keherwa and Dadra, with sam, tali and khali sounding different and the theka shown beat by beat.</li>
       <li><b>Daily riyaz</b>: Omkar and Sa sadhana, alankars you can loop at your own tempo, ear training and a streak tracker.</li>
     </ul>
     <h3>Questions</h3>
     <div class="faq">
       <details><summary>How do I find my Sa?</summary><p>Press "Find my comfortable Sa" and sing "aa" on your lowest easy note, then your highest easy note. It picks a Sa that keeps low Pa near the bottom of your range. You can also pick one directly, such as Kali 1 (C#3) for lower voices or Safed 6 (A3) for higher ones.</p></details>
+      <details><summary>Which ragas are included?</summary><p>Yaman, Bhupali, Durga, Hamsadhwani, Shivranjani, Kafi, Khamaj, Desh, Bhimpalasi, Bageshree, Bihag, Brindabani Sarang, Bhairav, Bhairavi, Malkauns, Jaunpuri, Miyan ki Todi, Marwa and Puriya Dhanashree, plus Bilawal (all shuddha notes) and all 12 swaras. Each shows its thaat, time of day and, where standard, its vadi, samvadi and pakad. Ragas without Pa, such as Malkauns and Marwa, retune the tanpura's first string.</p></details>
       <details><summary>What do Kali and Safed mean?</summary><p>They are harmonium key names: Safed keys are white and Kali keys are black. Safed 1 is C, Kali 1 is C#, and so on up the octave.</p></details>
       <details><summary>Is my singing recorded or uploaded?</summary><p>No. Audio is analysed on your device and never leaves it. Settings and progress are saved only in your browser, and you can back them up to a file.</p></details>
       <details><summary>Equal or just intonation?</summary><p>Just (shruti) intonation tunes Re, Ga, Ma, Pa, Dha and Ni as pure ratios from Sa so they blend with the tanpura; Ga and Ni sit about 14 cents lower than on a piano. Switch it in Settings.</p></details>
@@ -260,7 +273,7 @@
 </section>
 
 <footer>
-  <span><kbd>Space</kbd> start / pause</span><span><kbd>D</kbd> tanpura</span><span><kbd>M</kbd> microphone</span><span><kbd>1</kbd>–<kbd>4</kbd> switch tabs</span>
+  <span><kbd>Space</kbd> start / pause</span><span><kbd>D</kbd> tanpura</span><span><kbd>T</kbd> metronome</span><span><kbd>M</kbd> microphone</span><span><kbd>1</kbd>–<kbd>4</kbd> switch tabs</span>
   <span id="storeNote" hidden>Progress can't be saved in this view, so it resets when you close the page.</span>
   <span>Runs entirely in your browser. Microphone audio never leaves your device, and progress is saved only on this device. Anonymous usage stats (page views, clicks and features used) help me improve it.</span>
   <span><a href="/tools/">More tools</a> · <a href="/">pixelsbypavan.com</a></span>
@@ -314,6 +327,22 @@
     <div class="prog" id="recProgWrap" hidden><i id="recProg"></i></div>
     <div id="recOut"></div>
   </section>
+</aside>
+
+<!-- METRONOME -->
+<aside class="sheet" id="sheet-metro" role="dialog" aria-modal="true" aria-labelledby="metroTitle" hidden>
+  <div class="sheet-head"><h2 id="metroTitle">Metronome</h2><button class="btn icon-btn" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mt-tempo">
+    <button class="btn icon-btn mt-step" id="mtMinus" aria-label="Slower (Shift for 5)">−</button>
+    <div class="mt-read"><span class="mono" id="mtBpmV">54</span><small>bpm · <span id="mtLaya"></span></small></div>
+    <button class="btn icon-btn mt-step" id="mtPlus" aria-label="Faster (Shift for 5)">+</button>
+  </div>
+  <input type="range" id="mtBpm" min="30" max="240" step="1" aria-label="Tempo in beats per minute">
+  <div class="row mt-actions"><button class="btn primary" id="mtGo"></button><button class="btn" id="mtTap">Tap tempo</button><label class="row" style="gap:.4rem;color:var(--muted)">Taal <select id="mtTaal"></select></label></div>
+  <div class="mt-grid" id="mtGrid" aria-hidden="true"></div>
+  <p class="muted mt-legend"><b>X</b> sam, the first and strongest beat · <b>2, 3…</b> tali (clap) · <b>0</b> khali (wave), a softer sound. The words are the tabla theka.</p>
+  <div class="field" style="margin-top:1rem"><span>Volume</span><input type="range" id="mtVol" min="0" max="100" aria-label="Metronome volume"></div>
+  <p class="muted" style="font-size:.85rem;margin-top:.8rem">Follow mode in Daily riyaz uses the same tempo. Starting it pauses the metronome so you hear one beat. Press <kbd>T</kbd> to start or stop.</p>
 </aside>
 
 <!-- SETTINGS -->
