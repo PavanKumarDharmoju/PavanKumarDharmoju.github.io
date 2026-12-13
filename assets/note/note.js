@@ -274,8 +274,12 @@
       return m ? (+m[1] % 12 + (m[3] === "pm" ? 12 : 0)) * 60 + +m[2] : null;
     }
     // golden hour on a weekday only works if it starts after work
+    // dates pavan is away, as "yyyy-mm-dd" in the note's "skipDates"
+    var SKIP = C.skipDates || [];
+    function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function isOpen(d) {
       if (OPEN_DAYS.indexOf(d.getDay()) < 0) return false;
+      if (SKIP.indexOf(ymd(d)) >= 0) return false;
       return !(choice.golden && !weekend(d) && minutes(time(goldenStart(d))) < 17 * 60 + 30);
     }
 
