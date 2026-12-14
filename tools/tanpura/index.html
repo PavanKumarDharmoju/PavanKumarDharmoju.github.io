@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Online Tanpura · Free Tanpura Drone in Any Key (Pa, Ma, Ni)</title>
+<meta name="description" content="Free online tanpura for riyaz: a realistic tanpura drone in any of the 12 keys, with Pa, Ma or Ni tuning, speed, fine tuning and harmonium key names (Kali and Safed). Works on your phone, nothing to install.">
+<meta name="author" content="Pavan Kumar Dharmoju">
+<meta name="robots" content="index, follow, noai, noimageai">
+<meta name="googlebot" content="index, follow, noai, noimageai">
+<meta name="bingbot" content="index, follow, noai, noimageai">
+<meta name="theme-color" content="#12152B">
+<link rel="canonical" href="https://pixelsbypavan.com/tools/tanpura/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312152B'/%3E%3Cpath d='M16 3v15' stroke='%23D6B072' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='22.5' r='6' fill='%23D6B072'/%3E%3C/svg%3E">
+<script src="/assets/js/analytics.js" async></script>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pixelsbypavan.com/tools/tanpura/">
+<meta property="og:title" content="Online Tanpura: free tanpura drone in any key">
+<meta property="og:description" content="A realistic tanpura drone in any of the 12 keys, with Pa, Ma or Ni tuning, speed and fine tuning. Free, works on your phone, nothing to install.">
+<meta property="og:image" content="https://pixelsbypavan.com/assets/img/tools/tanpura-share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Online Tanpura: key picker with harmonium names, Pa, Ma or Ni tuning and a play button">
+<meta property="og:site_name" content="Pavan Kumar Dharmoju">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pixelsbypavan.com/assets/img/tools/tanpura-share.png">
+<meta name="twitter:title" content="Online Tanpura: free tanpura drone in any key">
+<meta name="twitter:description" content="A realistic tanpura drone in any of the 12 keys, with Pa, Ma or Ni tuning, speed and fine tuning. Free, works on your phone, nothing to install.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Eczar:wght@500;600;700&family=Hind:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../companion/companion.css">
+<style>
+.tp{max-width:760px;margin:0 auto;padding:1.6rem 16px 2.5rem;display:flex;flex-direction:column;gap:1.4rem}
+.tp-lede{color:var(--muted);max-width:60ch}
+.tp-card{background:var(--indigo);border:1px solid var(--line);border-radius:var(--r);padding:1.2rem;display:flex;flex-direction:column;gap:1.1rem}
+.tp-now{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.tp-play{width:5.2rem;height:5.2rem;border-radius:50%;font-size:1rem;padding:0;flex:none}
+.tp-play .ic{width:1.8rem;height:1.8rem}
+.tp-key{font-family:var(--f-display);font-size:2.6rem;font-weight:600;line-height:1}
+.tp-key small{display:block;font-family:var(--f-mono);font-size:.82rem;color:var(--muted);font-weight:500;margin-top:.35rem}
+.tp-strings{display:flex;gap:.9rem;margin-left:auto;align-items:flex-end}
+.tp-str{display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.8rem;color:var(--muted)}
+.tp-str i{display:block;width:3px;height:3.4rem;border-radius:2px;background:var(--slate-2);transition:background .5s,box-shadow .5s}
+.tp-str.on i{background:var(--accent);box-shadow:0 0 10px rgba(235,180,83,.6);transition:none}
+.tp-str.on{color:var(--cream)}
+.tp-keys{display:grid;grid-template-columns:repeat(6,1fr);gap:.45rem}
+.tp-keys button{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.5rem .2rem;border-radius:10px;border:1px solid var(--line-strong);background:var(--slate);cursor:pointer;font-weight:600}
+.tp-keys button small{font-size:.7rem;color:var(--muted);font-weight:500}
+.tp-keys button.kali{background:#171a33}
+.tp-keys button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tp-keys button[aria-pressed="true"] small{color:var(--accent-ink)}
+.tp-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem}
+.tp-row>label,.tp-row>.eyebrow{min-width:7.5rem}
+.tp-range{display:flex;align-items:center;gap:.6rem;flex:1;min-width:12rem}
+.tp-range output{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);min-width:4.2rem;text-align:right}
+.tp-more{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;font-size:.92rem}
+.tp-more a{color:var(--bamboo)}
+@media (max-width:560px){.tp-keys{grid-template-columns:repeat(4,1fr)}.tp-now{display:grid;grid-template-columns:auto 1fr;gap:.9rem 1rem}.tp-play{width:4.4rem;height:4.4rem}.tp-strings{grid-column:1/-1;margin-left:0}.tp-str i{height:2.4rem}.tp-key{font-size:2.2rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Online Tanpura",
+ "url": "https://pixelsbypavan.com/tools/tanpura/",
+ "description": "Free online tanpura for riyaz: a realistic tanpura drone in any of the 12 keys, with Pa, Ma or Ni tuning, speed, fine tuning and harmonium key names (Kali and Safed). Works on your phone, nothing to install.",
+ "image": "https://pixelsbypavan.com/assets/img/tools/tanpura-share.png",
+ "screenshot": "https://pixelsbypavan.com/assets/img/tools/tanpura-share.png",
+ "inLanguage": "en",
+ "applicationCategory": "MultimediaApplication",
+ "operatingSystem": "Any (runs in a web browser)",
+ "browserRequirements": "Requires a modern browser",
+ "isAccessibleForFree": true,
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "featureList": [
+  "Tanpura drone in all 12 keys, with Western and harmonium (Kali and Safed) names",
+  "First string tuned to Pa, Ma or Ni",
+  "Adjustable plucking speed",
+  "Fine tuning in cents",
+  "Lower and higher octaves for voices and instruments",
+  "Keeps the screen awake while playing"
+ ],
+ "author": {"@type": "Person", "name": "Pavan Kumar Dharmoju", "url": "https://pixelsbypavan.com/"}
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://pixelsbypavan.com/"},
+  {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://pixelsbypavan.com/tools/"},
+  {"@type": "ListItem", "position": 3, "name": "Online Tanpura", "item": "https://pixelsbypavan.com/tools/tanpura/"}
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Which Sa should I choose?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Pick the key where Sa feels easy to hold and low Pa is still comfortable. Many men sing with Sa around C# or D (Kali 1 or Safed 2), and many women around G# to A# (Kali 4 to Kali 5). If you're unsure, the Singing Companion can find a comfortable Sa from your voice."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "When do I use Pa, Ma or Ni?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Use Pa for most ragas. Use Ma for ragas that leave out or barely touch Pa, such as Malkauns and Bageshree. Use Ni for ragas like Marwa and Puriya, which leave out Pa and lean on Ni."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What do Kali and Safed mean?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "They are harmonium key names: Safed keys are white and Kali keys are black. Safed 1 is C, Kali 1 is C#, Safed 2 is D, and so on up the octave."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which octave should I pick?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The default suits most singers and the bansuri, since the tanpura sits around the voice's lower range. Choose Lower for a deeper, softer drone and Higher for a brighter one that's easier to hear on small speakers."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it work on my phone?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Press play and keep the page open; the screen stays on while the tanpura plays. If you hear nothing, check that your phone isn't on silent mode."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is this a recording?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. Each pluck is synthesised live in your browser, so it never loops or skips and can be tuned to any pitch."
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<header class="surbar">
+  <div class="sb-inner">
+    <div class="sb-row">
+      <div class="brand">
+        <span class="brand-dev" aria-hidden="true">तानपुरा</span>
+        <div><h1>Online Tanpura</h1><small>Free tanpura drone for riyaz, in any key</small></div>
+      </div>
+      <a class="btn" href="/tools/">More tools</a>
+    </div>
+  </div>
+</header>
+
+<main class="tp">
+  <p class="tp-lede">Pick your Sa, choose Pa, Ma or Ni for the first string and press play. The drone keeps going while you sing or play, and it works on your phone.</p>
+
+  <section class="tp-card" aria-label="Tanpura">
+    <div class="tp-now">
+      <button class="btn primary tp-play" id="play" aria-pressed="false" aria-label="Play tanpura"></button>
+      <div class="tp-key"><span id="keyName">C#</span><small id="keyInfo">Kali 1 · C#3 · 138.6 Hz</small></div>
+      <div class="tp-strings" aria-hidden="true">
+        <div class="tp-str" data-s="0"><i></i><span id="s0lbl">Pa̤</span></div>
+        <div class="tp-str" data-s="1"><i></i><span>Sa</span></div>
+        <div class="tp-str" data-s="2"><i></i><span>Sa</span></div>
+        <div class="tp-str" data-s="3"><i></i><span>Sa̤</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="eyebrow" id="keysLbl" style="margin-bottom:.5rem">Sa (key)</div>
+      <div class="tp-keys" id="keys" role="group" aria-labelledby="keysLbl"></div>
+    </div>
+
+    <div class="tp-row">
+      <span class="eyebrow">First string</span>
+      <div class="seg" id="first" role="group" aria-label="First string">
+        <button data-v="P" aria-pressed="true">Pa</button><button data-v="m" aria-pressed="false">Ma</button><button data-v="N" aria-pressed="false">Ni</button>
+      </div>
+    </div>
+
+    <div class="tp-row">
+      <span class="eyebrow">Octave</span>
+      <div class="seg" id="oct" role="group" aria-label="Octave">
+        <button data-v="2" aria-pressed="false">Lower</button><button data-v="3" aria-pressed="true">Normal</button><button data-v="4" aria-pressed="false">Higher</button>
+      </div>
+    </div>
+
+    <div class="tp-row">
+      <label class="eyebrow" for="speed">Speed</label>
+      <div class="tp-range"><input type="range" id="speed" min="0.8" max="2.6" step="0.1"><output id="speedV"></output></div>
+    </div>
+    <div class="tp-row">
+      <label class="eyebrow" for="fine">Fine tune</label>
+      <div class="tp-range"><input type="range" id="fine" min="-50" max="50" step="1"><output id="fineV"></output></div>
+    </div>
+    <div class="tp-row">
+      <label class="eyebrow" for="vol">Volume</label>
+      <div class="tp-range"><input type="range" id="vol" min="0" max="100" step="1"><output id="volV"></output></div>
+    </div>
+  </section>
+
+  <div class="tp-more">
+    <span>Want to see if you're in tune?</span>
+    <a href="/tools/singing/">Singing Companion</a>
+    <a href="/tools/bansuri/">Bansuri Companion</a>
+  </div>
+</main>
+
+<section class="about secondary" aria-labelledby="aboutTitle">
+  <div class="about-inner">
+    <h2 id="aboutTitle">A free tanpura for daily riyaz</h2>
+    <p>The tanpura is the drone behind Indian classical music. Its four strings repeat Sa and Pa (or Ma or Ni) in a slow cycle, so you always hear where home is. This online tanpura plays that cycle in any key, right in your browser, with nothing to install and no sign-up.</p>
+    <ul>
+      <li><b>All 12 keys</b>, named as Western notes (like C#) and harmonium keys (like Kali 1).</li>
+      <li><b>Pa, Ma or Ni</b> for the first string, to suit the raga.</li>
+      <li><b>Speed and fine tuning</b>, so the drone matches your pace and your instrument.</li>
+      <li><b>Three octaves</b>: the usual drone range by default, lower for a deeper drone, higher for a brighter one.</li>
+      <li>Keeps your phone's screen awake while it plays.</li>
+    </ul>
+    <h3>Questions</h3>
+    <div class="faq" id="faq">
+      <details><summary>Which Sa should I choose?</summary><p>Pick the key where Sa feels easy to hold and low Pa is still comfortable. Many men sing with Sa around C# or D (Kali 1 or Safed 2), and many women around G# to A# (Kali 4 to Kali 5). If you're unsure, the Singing Companion can find a comfortable Sa from your voice.</p></details>
+      <details><summary>When do I use Pa, Ma or Ni?</summary><p>Use Pa for most ragas. Use Ma for ragas that leave out or barely touch Pa, such as Malkauns and Bageshree. Use Ni for ragas like Marwa and Puriya, which leave out Pa and lean on Ni.</p></details>
+      <details><summary>What do Kali and Safed mean?</summary><p>They are harmonium key names: Safed keys are white and Kali keys are black. Safed 1 is C, Kali 1 is C#, Safed 2 is D, and so on up the octave.</p></details>
+      <details><summary>Which octave should I pick?</summary><p>The default suits most singers and the bansuri, since the tanpura sits around the voice's lower range. Choose Lower for a deeper, softer drone and Higher for a brighter one that's easier to hear on small speakers.</p></details>
+      <details><summary>Does it work on my phone?</summary><p>Yes. Press play and keep the page open; the screen stays on while the tanpura plays. If you hear nothing, check that your phone isn't on silent mode.</p></details>
+      <details><summary>Is this a recording?</summary><p>No. Each pluck is synthesised live in your browser, so it never loops or skips and can be tuned to any pitch.</p></details>
+    </div>
+    <p class="about-alt">For live pitch feedback, ragas, a taal metronome and daily riyaz, try the <a href="/tools/singing/">Singing Companion</a> or the <a href="/tools/bansuri/">Bansuri Companion</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd> <kbd>→</kbd> change key</span>
+  <span>Runs entirely in your browser. Anonymous usage stats (page views and buttons used) help me improve it.</span>
+  <span><a href="/tools/">More tools</a> · <a href="/">pixelsbypavan.com</a></span>
+</footer>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s);};
+  var WN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  var HARM=['Safed 1','Kali 1','Safed 2','Kali 2','Safed 3','Safed 4','Kali 3','Safed 5','Kali 4','Safed 6','Kali 5','Safed 7'];
+  var KALI=[1,3,6,8,10];
+  var FIRST={P:{r:0.75,l:'Pa̤'},m:{r:2/3,l:'Ma̤'},N:{r:15/16,l:'Nị'}};
+  var saved={};try{saved=JSON.parse(localStorage.getItem('tanpura')||'{}');}catch(e){}
+  var S=Object.assign({key:1,oct:3,first:'P',gap:1.4,fine:0,vol:60},saved);
+  function save(){try{localStorage.setItem('tanpura',JSON.stringify(S));}catch(e){}}
+  function track(ev,p){try{if(window.posthog&&window.posthog.capture) window.posthog.capture(ev,Object.assign({tool:'tanpura'},p||{}));}catch(e){}}
+
+
+  var sa=function(){return 440*Math.pow(2,(S.key+12*(S.oct+1)-69)/12)*Math.pow(2,S.fine/1200);};
+
+  /* audio */
+  var AC=null,bus,wave=null;
+  var volCurve=function(v){return Math.pow(v/100,2)*0.9;};
+  function audio(){
+    if(!AC){
+      var C=window.AudioContext||window.webkitAudioContext;AC=new C({latencyHint:'playback'});
+      var comp=AC.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(AC.destination);
+      bus=AC.createGain();bus.gain.value=volCurve(S.vol);bus.connect(comp);
+    }
+    if(AC.state==='suspended') AC.resume();
+    return AC;
+  }
+  function tWave(){
+    if(wave) return wave;
+    var n=36,re=new Float32Array(n),im=new Float32Array(n);
+    for(var k=1;k<n;k++) im[k]=(0.25+Math.abs(Math.sin(k*Math.PI*0.137)))/Math.pow(k,0.85);
+    return wave=AC.createPeriodicWave(re,im);
+  }
+  function pluck(f,t,amp,dest){
+    var o1=AC.createOscillator(),o2=AC.createOscillator();
+    o1.setPeriodicWave(tWave());o2.setPeriodicWave(tWave());
+    o1.frequency.value=f;o2.frequency.value=f;o2.detune.value=3.5;
+    var mix=AC.createGain();mix.gain.value=0.5;
+    var jaw=AC.createBiquadFilter();jaw.type='peaking';jaw.Q.value=4;jaw.gain.value=9;
+    jaw.frequency.setValueAtTime(650,t);jaw.frequency.exponentialRampToValueAtTime(3400,t+2.4);jaw.frequency.exponentialRampToValueAtTime(1500,t+4.8);
+    var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(2000,t+4.5);
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+0.012);
+    g.gain.exponentialRampToValueAtTime(amp*0.4,t+0.9);g.gain.exponentialRampToValueAtTime(0.0001,t+5);
+    o1.connect(mix);o2.connect(mix);mix.connect(jaw);jaw.connect(lp);lp.connect(g);g.connect(dest);
+    o1.start(t);o2.start(t);o1.stop(t+5.1);o2.stop(t+5.1);
+    o1.onended=function(){try{g.disconnect();}catch(e){}};
+  }
+  var D={on:false,next:0,idx:0,timer:0,sess:null,lock:null,shown:[]};
+  function tick(){
+    if(!D.on) return;
+    var now=AC.currentTime,s=sa(),fs=[s*FIRST[S.first].r,s,s*Math.pow(2,3/1200),s/2];
+    while(D.next<now+1.2){
+      var i=D.idx%4,t=Math.max(D.next,now+0.01);
+      pluck(fs[i],t,i===3?0.2:0.15,D.sess);
+      D.shown.push({i:i,t:t});
+      D.next+=S.gap*(i===3?1.3:1);D.idx++;
+    }
+    while(D.shown.length&&D.shown[0].t<=now){light(D.shown.shift().i);}
+  }
+  function light(i){
+    var el=document.querySelector('.tp-str[data-s="'+i+'"]');if(!el) return;
+    el.classList.add('on');setTimeout(function(){el.classList.remove('on');},120);
+  }
+  function wake(on){
+    try{
+      if(on&&navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){D.lock=l;}).catch(function(){});
+      else if(!on&&D.lock){D.lock.release();D.lock=null;}
+    }catch(e){}
+  }
+  function start(){
+    audio();if(D.on) return;
+    D.sess=AC.createGain();D.sess.connect(bus);
+    D.on=true;D.idx=0;D.shown=[];D.next=AC.currentTime+0.06;tick();
+    D.timer=setInterval(tick,50);wake(true);sync();
+  }
+  function stop(){
+    if(!D.on) return;
+    D.on=false;clearInterval(D.timer);
+    var g=D.sess,t=AC.currentTime;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+0.5);
+    setTimeout(function(){try{g.disconnect();}catch(e){}},6500);D.sess=null;wake(false);sync();
+  }
+  function toggle(){var on=!D.on;track('tanpura_toggled',{on:on,key:WN[S.key],octave:S.oct,first:S.first});return on?start():stop();}
+  // retune smoothly: restart the cycle on the new pitch
+  function retune(){if(D.on){stop();start();}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&D.on) wake(true);});
+
+  /* ui */
+  var PLAY='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+  var STOP='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
+  var keys=$('#keys');
+  WN.forEach(function(n,i){
+    var b=document.createElement('button');b.type='button';b.dataset.k=i;
+    if(KALI.indexOf(i)>=0) b.className='kali';
+    b.innerHTML=n+'<small>'+HARM[i]+'</small>';
+    keys.appendChild(b);
+  });
+  function sync(){
+    var p=$('#play');p.innerHTML=D.on?STOP:PLAY;p.setAttribute('aria-pressed',D.on);p.setAttribute('aria-label',D.on?'Stop tanpura':'Play tanpura');
+    [].forEach.call(keys.children,function(b){b.setAttribute('aria-pressed',+b.dataset.k===S.key);});
+    [].forEach.call(document.querySelectorAll('#first button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===S.first);});
+    [].forEach.call(document.querySelectorAll('#oct button'),function(b){b.setAttribute('aria-pressed',+b.dataset.v===S.oct);});
+    $('#keyName').textContent=WN[S.key];
+    $('#keyInfo').textContent=HARM[S.key]+' · '+WN[S.key]+S.oct+' · '+sa().toFixed(1)+' Hz';
+    $('#s0lbl').textContent=FIRST[S.first].l;
+    $('#speed').value=S.gap;$('#speedV').textContent=S.gap.toFixed(1)+' s';
+    $('#fine').value=S.fine;$('#fineV').textContent=(S.fine>0?'+':'')+S.fine+' ¢';
+    $('#vol').value=S.vol;$('#volV').textContent=S.vol+'%';
+  }
+  $('#play').addEventListener('click',toggle);
+  keys.addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.key=+b.dataset.k;save();sync();retune();track('tanpura_key',{key:WN[S.key]});});
+  $('#first').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.first=b.dataset.v;save();sync();track('tanpura_first',{first:S.first});});
+  $('#oct').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.oct=+b.dataset.v;save();sync();retune();track('tanpura_octave',{octave:S.oct});});
+  $('#speed').addEventListener('input',function(e){S.gap=+e.target.value;save();sync();});
+  $('#fine').addEventListener('input',function(e){S.fine=+e.target.value;save();sync();});
+  $('#fine').addEventListener('change',retune);
+  $('#vol').addEventListener('input',function(e){S.vol=+e.target.value;save();sync();if(bus) bus.gain.setTargetAtTime(volCurve(S.vol),AC.currentTime,0.05);});
+  document.addEventListener('keydown',function(e){
+    if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;
+    if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle();}
+    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();S.key=(S.key+(e.key==='ArrowRight'?1:11))%12;save();sync();retune();}
+  });
+  sync();
+})();
+</script>
+</body>
+</html>
