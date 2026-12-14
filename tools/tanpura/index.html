@@ -76,6 +76,8 @@
  "featureList": [
   "Tanpura drone in all 12 keys, with Western and harmonium (Kali and Safed) names",
   "First string tuned to Pa, Ma or Ni",
+  "Two tanpuras for a fuller, stereo drone",
+  "Adjustable jawari (buzz)",
   "Adjustable plucking speed",
   "Fine tuning in cents",
   "Lower and higher octaves for voices and instruments",
@@ -199,6 +201,24 @@
       </div>
     </div>
 
+    <div class="tp-row" id="soundRow" hidden>
+      <span class="eyebrow">Sound</span>
+      <div class="seg" id="sound" role="group" aria-label="Sound">
+        <button data-v="rec" aria-pressed="true">Recorded</button><button data-v="syn" aria-pressed="false">Synth</button>
+      </div>
+    </div>
+
+    <div class="tp-row">
+      <span class="eyebrow">Tanpuras</span>
+      <div class="seg" id="pair" role="group" aria-label="Number of tanpuras">
+        <button data-v="1" aria-pressed="false">One</button><button data-v="2" aria-pressed="true">Two</button>
+      </div>
+    </div>
+
+    <div class="tp-row" id="jawRow">
+      <label class="eyebrow" for="jaw">Jawari</label>
+      <div class="tp-range"><input type="range" id="jaw" min="0" max="100" step="1"><output id="jawV"></output></div>
+    </div>
     <div class="tp-row">
       <label class="eyebrow" for="speed">Speed</label>
       <div class="tp-range"><input type="range" id="speed" min="0.8" max="2.6" step="0.1"><output id="speedV"></output></div>
@@ -227,6 +247,7 @@
     <ul>
       <li><b>All 12 keys</b>, named as Western notes (like C#) and harmonium keys (like Kali 1).</li>
       <li><b>Pa, Ma or Ni</b> for the first string, to suit the raga.</li>
+      <li><b>Two tanpuras and adjustable jawari</b>: a second tanpura on the other side for a fuller, wider drone, and as much of the buzzing shimmer as you like.</li>
       <li><b>Speed and fine tuning</b>, so the drone matches your pace and your instrument.</li>
       <li><b>Three octaves</b>: the usual drone range by default, lower for a deeper drone, higher for a brighter one.</li>
       <li>Keeps your phone's screen awake while it plays.</li>
@@ -258,56 +279,123 @@
   var KALI=[1,3,6,8,10];
   var FIRST={P:{r:0.75,l:'Pa̤'},m:{r:2/3,l:'Ma̤'},N:{r:15/16,l:'Nị'}};
   var saved={};try{saved=JSON.parse(localStorage.getItem('tanpura')||'{}');}catch(e){}
-  var S=Object.assign({key:1,oct:3,first:'P',gap:1.4,fine:0,vol:60},saved);
+  var S=Object.assign({key:1,oct:3,first:'P',gap:1.4,fine:0,vol:60,pair:2,jaw:60,sound:'rec'},saved);
   function save(){try{localStorage.setItem('tanpura',JSON.stringify(S));}catch(e){}}
   function track(ev,p){try{if(window.posthog&&window.posthog.capture) window.posthog.capture(ev,Object.assign({tool:'tanpura'},p||{}));}catch(e){}}
 
-
   var sa=function(){return 440*Math.pow(2,(S.key+12*(S.oct+1)-69)/12)*Math.pow(2,S.fine/1200);};
+  // the four strings: first string (Pa/Ma/Ni below Sa), Sa, Sa (a hair sharp, so the pair shimmers), low Sa
+  function strings(){var s=sa();return [{id:S.first,f:s*FIRST[S.first].r},{id:'S',f:s},{id:'S',f:s*Math.pow(2,3/1200)},{id:'s',f:s/2}];}
 
   /* audio */
-  var AC=null,bus,wave=null;
-  var volCurve=function(v){return Math.pow(v/100,2)*0.9;};
+  var AC=null,bus,wave=null,shaper=null;
+  var volCurve=function(v){return Math.pow(v/100,2)*0.9;},MAKEUP=3;
+  function impulse(){
+    // a short, warm body/room response so plucks bloom instead of sounding dry
+    var len=Math.floor(AC.sampleRate*1.8),b=AC.createBuffer(2,len,AC.sampleRate);
+    for(var c=0;c<2;c++){var d=b.getChannelData(c),lp=0;for(var i=0;i<len;i++){lp+=0.35*((Math.random()*2-1)-lp);d[i]=lp*Math.exp(-3.4*i/AC.sampleRate);}}
+    return b;
+  }
   function audio(){
     if(!AC){
       var C=window.AudioContext||window.webkitAudioContext;AC=new C({latencyHint:'playback'});
-      var comp=AC.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(AC.destination);
-      bus=AC.createGain();bus.gain.value=volCurve(S.vol);bus.connect(comp);
+      var comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
+      bus=AC.createGain();bus.gain.value=volCurve(S.vol)*MAKEUP;bus.connect(comp);
+      var conv=AC.createConvolver();conv.buffer=impulse();var wet=AC.createGain();wet.gain.value=0.22;
+      bus.connect(conv);conv.connect(wet);wet.connect(comp);
     }
     if(AC.state==='suspended') AC.resume();
     return AC;
   }
   function tWave(){
     if(wave) return wave;
-    var n=36,re=new Float32Array(n),im=new Float32Array(n);
-    for(var k=1;k<n;k++) im[k]=(0.25+Math.abs(Math.sin(k*Math.PI*0.137)))/Math.pow(k,0.85);
+    var n=48,re=new Float32Array(n),im=new Float32Array(n);
+    for(var k=1;k<n;k++) im[k]=(0.25+Math.abs(Math.sin(k*Math.PI*0.137)))/Math.pow(k,0.8);
     return wave=AC.createPeriodicWave(re,im);
   }
-  function pluck(f,t,amp,dest){
-    var o1=AC.createOscillator(),o2=AC.createOscillator();
+  function buzzCurve(){
+    // asymmetric soft clipping: the string grazing the curved bridge (jawari) adds a dense buzz of upper partials
+    if(shaper) return shaper;
+    var n=2048,c=new Float32Array(n);
+    for(var i=0;i<n;i++){var x=i/(n-1)*2-1;c[i]=Math.tanh(3.2*x)+0.35*x*x-0.12;}
+    return shaper=c;
+  }
+  function synthPluck(f,t,amp,dest,detune){
+    var J=S.jaw/100,o1=AC.createOscillator(),o2=AC.createOscillator();
     o1.setPeriodicWave(tWave());o2.setPeriodicWave(tWave());
-    o1.frequency.value=f;o2.frequency.value=f;o2.detune.value=3.5;
+    o1.frequency.value=f;o2.frequency.value=f;o1.detune.value=detune;o2.detune.value=detune+3.5;
     var mix=AC.createGain();mix.gain.value=0.5;
-    var jaw=AC.createBiquadFilter();jaw.type='peaking';jaw.Q.value=4;jaw.gain.value=9;
-    jaw.frequency.setValueAtTime(650,t);jaw.frequency.exponentialRampToValueAtTime(3400,t+2.4);jaw.frequency.exponentialRampToValueAtTime(1500,t+4.8);
-    var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(2000,t+4.5);
+    // clean body of the note, with a moving formant
+    var jaw=AC.createBiquadFilter();jaw.type='peaking';jaw.Q.value=3.5;jaw.gain.value=5+9*J;
+    jaw.frequency.setValueAtTime(600,t);jaw.frequency.exponentialRampToValueAtTime(3600,t+2.6);jaw.frequency.exponentialRampToValueAtTime(1400,t+5.5);
+    var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(5600,t);lp.frequency.exponentialRampToValueAtTime(1900,t+6);
+    // the buzz: distorted copy through a resonant band that sweeps up the harmonics and back
+    var ws=AC.createWaveShaper();ws.curve=buzzCurve();ws.oversample='2x';
+    var bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.2;
+    bp.frequency.setValueAtTime(900,t);bp.frequency.exponentialRampToValueAtTime(4600,t+2.2);bp.frequency.exponentialRampToValueAtTime(1800,t+5.5);
+    var bz=AC.createGain();bz.gain.setValueAtTime(0.0001,t);bz.gain.exponentialRampToValueAtTime(0.0001+0.7*J,t+0.5);bz.gain.exponentialRampToValueAtTime(0.0001+0.35*J,t+4);
     var g=AC.createGain();
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+0.012);
-    g.gain.exponentialRampToValueAtTime(amp*0.4,t+0.9);g.gain.exponentialRampToValueAtTime(0.0001,t+5);
-    o1.connect(mix);o2.connect(mix);mix.connect(jaw);jaw.connect(lp);lp.connect(g);g.connect(dest);
-    o1.start(t);o2.start(t);o1.stop(t+5.1);o2.stop(t+5.1);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+0.01);
+    g.gain.exponentialRampToValueAtTime(amp*0.45,t+1.2);g.gain.exponentialRampToValueAtTime(0.0001,t+7);
+    o1.connect(mix);o2.connect(mix);
+    mix.connect(jaw);jaw.connect(lp);lp.connect(g);
+    mix.connect(ws);ws.connect(bp);bp.connect(bz);bz.connect(g);
+    g.connect(dest);
+    o1.start(t);o2.start(t);o1.stop(t+7.1);o2.stop(t+7.1);
     o1.onended=function(){try{g.disconnect();}catch(e){}};
   }
-  var D={on:false,next:0,idx:0,timer:0,sess:null,lock:null,shown:[]};
+
+  /* recorded plucks: real tanpura strings, pitch-shifted to your Sa (loaded only if present) */
+  var HAS_REC=false; // set true once /assets/audio/tanpura/ holds licensed recordings
+  var REC={sets:null,loading:false};
+  function loadRec(){
+    if(!HAS_REC||REC.sets||REC.loading) return;REC.loading=true;
+    fetch('/assets/audio/tanpura/manifest.json').then(function(r){if(!r.ok) throw 0;return r.json();}).then(function(m){
+      audio();
+      var jobs=[];m.sets.forEach(function(set){set.buf={};Object.keys(set.files).forEach(function(k){
+        jobs.push(fetch('/assets/audio/tanpura/'+set.files[k]).then(function(r){return r.arrayBuffer();}).then(function(ab){
+          return new Promise(function(res,rej){AC.decodeAudioData(ab,res,rej);});}).then(function(b){set.buf[k]=b;}));
+      });});
+      return Promise.all(jobs).then(function(){REC.sets=m.sets;$('#soundRow').hidden=false;sync();});
+    }).catch(function(){REC.loading=false;});
+  }
+  function recPluck(str,t,amp,dest,detune){
+    var want=sa(),best=null,bd=1e9;
+    (REC.sets||[]).forEach(function(set){
+      if(!set.buf[str.id]) return;
+      var d=Math.abs(Math.log2(want/set.sa));if(d<bd){bd=d;best=set;}
+    });
+    if(!best) return false;
+    var buf=best.buf[str.id],src=AC.createBufferSource();src.buffer=buf;
+    src.playbackRate.value=str.f/(best.sa*RATIO[str.id])*Math.pow(2,detune/1200);
+    var g=AC.createGain(),end=t+Math.min(buf.duration/src.playbackRate.value,9);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp*2.4,t+0.006);
+    g.gain.setValueAtTime(amp*2.4,end-0.8);g.gain.linearRampToValueAtTime(0,end);
+    src.connect(g);g.connect(dest);src.start(t);src.stop(end+0.05);
+    src.onended=function(){try{g.disconnect();}catch(e){}};
+    return true;
+  }
+  var RATIO={P:0.75,m:2/3,N:15/16,S:1,s:0.5};
+  function pluck(str,t,amp,dest,detune){
+    if(S.sound==='rec'&&REC.sets&&recPluck(str,t,amp,dest,detune)) return;
+    synthPluck(str.f,t,amp,dest,detune);
+  }
+
+  /* one or two tanpuras: the second sits a little to the right, a few cents apart and half a pluck behind */
+  var VOICES=[{pan:-0.28,detune:0,amp:1,lag:0},{pan:0.32,detune:4,amp:0.8,lag:0.5}];
+  var D={on:false,timer:0,sess:null,lock:null,shown:[],v:[]};
   function tick(){
     if(!D.on) return;
-    var now=AC.currentTime,s=sa(),fs=[s*FIRST[S.first].r,s,s*Math.pow(2,3/1200),s/2];
-    while(D.next<now+1.2){
-      var i=D.idx%4,t=Math.max(D.next,now+0.01);
-      pluck(fs[i],t,i===3?0.2:0.15,D.sess);
-      D.shown.push({i:i,t:t});
-      D.next+=S.gap*(i===3?1.3:1);D.idx++;
-    }
+    var now=AC.currentTime,fs=strings();
+    D.v.forEach(function(v,n){
+      if(n>0&&S.pair<2) {v.next=Math.max(v.next,now+0.2);return;}
+      while(v.next<now+1.2){
+        var i=v.idx%4,t=Math.max(v.next,now+0.01),amp=(i===3?0.2:0.15)*VOICES[n].amp;
+        pluck(fs[i],t,amp,v.out,VOICES[n].detune);
+        if(n===0) D.shown.push({i:i,t:t});
+        v.next+=S.gap*(i===3?1.3:1);v.idx++;
+      }
+    });
     while(D.shown.length&&D.shown[0].t<=now){light(D.shown.shift().i);}
   }
   function light(i){
@@ -323,19 +411,26 @@
   function start(){
     audio();if(D.on) return;
     D.sess=AC.createGain();D.sess.connect(bus);
-    D.on=true;D.idx=0;D.shown=[];D.next=AC.currentTime+0.06;tick();
+    var t0=AC.currentTime+0.06;
+    D.v=VOICES.map(function(V){
+      var out=AC.createGain();
+      if(AC.createStereoPanner){var p=AC.createStereoPanner();p.pan.value=V.pan;out.connect(p);p.connect(D.sess);}else out.connect(D.sess);
+      return {out:out,idx:0,next:t0+V.lag*S.gap};
+    });
+    D.on=true;D.shown=[];tick();
     D.timer=setInterval(tick,50);wake(true);sync();
   }
   function stop(){
     if(!D.on) return;
     D.on=false;clearInterval(D.timer);
     var g=D.sess,t=AC.currentTime;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+0.5);
-    setTimeout(function(){try{g.disconnect();}catch(e){}},6500);D.sess=null;wake(false);sync();
+    setTimeout(function(){try{g.disconnect();}catch(e){}},9500);D.sess=null;wake(false);sync();
   }
-  function toggle(){var on=!D.on;track('tanpura_toggled',{on:on,key:WN[S.key],octave:S.oct,first:S.first});return on?start():stop();}
-  // retune smoothly: restart the cycle on the new pitch
+  function toggle(){var on=!D.on;track('tanpura_toggled',{on:on,key:WN[S.key],octave:S.oct,first:S.first,pair:S.pair,sound:REC.sets?S.sound:'syn'});return on?start():stop();}
+  // retune: restart the cycle on the new pitch
   function retune(){if(D.on){stop();start();}}
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&D.on) wake(true);});
+  loadRec();
 
   /* ui */
   var PLAY='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
@@ -358,6 +453,10 @@
     $('#speed').value=S.gap;$('#speedV').textContent=S.gap.toFixed(1)+' s';
     $('#fine').value=S.fine;$('#fineV').textContent=(S.fine>0?'+':'')+S.fine+' ¢';
     $('#vol').value=S.vol;$('#volV').textContent=S.vol+'%';
+    $('#jaw').value=S.jaw;$('#jawV').textContent=S.jaw+'%';
+    [].forEach.call(document.querySelectorAll('#pair button'),function(b){b.setAttribute('aria-pressed',+b.dataset.v===S.pair);});
+    [].forEach.call(document.querySelectorAll('#sound button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===S.sound);});
+    $('#jawRow').hidden=!!(REC.sets&&S.sound==='rec');
   }
   $('#play').addEventListener('click',toggle);
   keys.addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.key=+b.dataset.k;save();sync();retune();track('tanpura_key',{key:WN[S.key]});});
@@ -366,7 +465,10 @@
   $('#speed').addEventListener('input',function(e){S.gap=+e.target.value;save();sync();});
   $('#fine').addEventListener('input',function(e){S.fine=+e.target.value;save();sync();});
   $('#fine').addEventListener('change',retune);
-  $('#vol').addEventListener('input',function(e){S.vol=+e.target.value;save();sync();if(bus) bus.gain.setTargetAtTime(volCurve(S.vol),AC.currentTime,0.05);});
+  $('#vol').addEventListener('input',function(e){S.vol=+e.target.value;save();sync();if(bus) bus.gain.setTargetAtTime(volCurve(S.vol)*MAKEUP,AC.currentTime,0.05);});
+  $('#pair').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.pair=+b.dataset.v;save();sync();track('tanpura_pair',{pair:S.pair});});
+  $('#sound').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.sound=b.dataset.v;save();sync();track('tanpura_sound',{sound:S.sound});});
+  $('#jaw').addEventListener('input',function(e){S.jaw=+e.target.value;save();sync();});
   document.addEventListener('keydown',function(e){
     if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;
     if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle();}
