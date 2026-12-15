@@ -38,7 +38,7 @@ const DEFAULT_VOICE={sa:138.59,fine:0,cal:false};
 const newId=()=>'f'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
 const demoFlute=()=>({id:newId(),name:'G bass',key:'G',len:63,sa:392,est:392,fine:0,cal:false,demo:true});
 const savedS=store.get('settings',{});
-const S=Object.assign({cur:null,welcomed:false,inton:'et',vol:55,gap:1.4,strict:0,gate:-58,autoMute:false,stand:false,chime:true,click:true,bpm:54,alank:0,alLoop:true,alPlay:false,egRange:'all',raga:'bilawal',taal:'teentaal',metroVol:70},savedS);
+const S=Object.assign({cur:null,welcomed:false,inton:'et',vol:55,gap:1.4,tanSound:'rec',strict:0,gate:-58,autoMute:false,stand:false,chime:true,click:true,bpm:54,alank:0,alLoop:true,alPlay:false,egRange:'all',raga:'bilawal',taal:'teentaal',metroVol:70},savedS);
 if(!Array.isArray(S.inst)){
   /* migrate the earlier two-flute layout (E/F/Voice) */
   S.inst=[];
@@ -187,10 +187,60 @@ function pluck(f,t,amp,dest){
   o1.start(t);o2.start(t);o1.stop(t+5.1);o2.stop(t+5.1);
   o1.onended=()=>{try{g.disconnect();}catch(e){}};
 }
-const drone={on:false,next:0,idx:0,timer:0,sess:null};
+/* recorded tanpura: seamless loops of a real acoustic tanpura, shared with /tools/tanpura/ (credits in /assets/audio/tanpura/CREDITS.md).
+   They cover Pa and Ma first strings within about 5 semitones of the recordings; anything else uses the synth. */
+const REC={raw:null,sets:null,loading:false,decoding:false,gain:0.2};
+function recLoad(){
+  if(REC.raw||REC.loading) return;REC.loading=true;
+  fetch('/assets/audio/tanpura/manifest.json').then(r=>{if(!r.ok) throw 0;return r.json();})
+    .then(m=>Promise.all(m.sets.map(st=>fetch('/assets/audio/tanpura/'+st.file).then(r=>{if(!r.ok) throw 0;return r.arrayBuffer();}).then(ab=>{st.ab=ab;return st;}))))
+    .then(sets=>{REC.raw=sets;REC.loading=false;})
+    .catch(()=>{REC.loading=false;});
+}
+function recDecode(){
+  if(REC.sets||REC.decoding||!REC.raw||!AC) return;REC.decoding=true;
+  Promise.all(REC.raw.map(st=>new Promise((res,rej)=>AC.decodeAudioData(st.ab.slice(0),b=>{st.buf=b;res();},rej))))
+    .then(()=>{REC.sets=REC.raw;}).catch(()=>{REC.decoding=false;});
+}
+function recChoice(){
+  if(S.tanSound!=='rec'||!REC.sets) return null;
+  const t=raga().tanpura,first=t==='m'?'m':t==='N'?null:'P';if(!first) return null;
+  const want=isVoice()?saEff():saEff()/2;let best=null,bd=1e9;
+  REC.sets.forEach(st=>{if(st.first!==first) return;const d=Math.abs(Math.log2(want/st.sa));if(d<bd){bd=d;best=st;}});
+  if(!best) return null;const r=want/best.sa;
+  return r>=0.74&&r<=1.42?{set:best,rate:r}:null;
+}
+const FADE_IN=new Float32Array(64),FADE_OUT=new Float32Array(64);
+for(let q=0;q<64;q++){FADE_IN[q]=Math.sin(Math.PI/2*q/63);FADE_OUT[q]=Math.cos(Math.PI/2*q/63);}
+function recLoop(t){
+  const {set,rate}=drone.rec,L=set.loop/rate,X=set.xfade/rate;
+  const src=AC.createBufferSource();src.buffer=set.buf;src.playbackRate.value=rate;
+  const g=AC.createGain();
+  g.gain.setValueCurveAtTime(FADE_IN.map(y=>y*REC.gain),t,X);
+  g.gain.setValueCurveAtTime(FADE_OUT.map(y=>y*REC.gain),t+L,X);
+  src.connect(g);g.connect(drone.sess);src.start(t);src.stop(t+L+X+0.05);
+  src.onended=()=>{try{g.disconnect();}catch(e){}};
+  return L;
+}
+const drone={on:false,next:0,idx:0,timer:0,sess:null,rec:null};
+function droneSwap(rec){
+  // fade the current sound out and start the other (or the same recording at a new pitch) from here
+  const old=drone.sess,t=AC.currentTime;
+  if(old){old.gain.setValueAtTime(1,t);old.gain.linearRampToValueAtTime(0,t+0.6);setTimeout(()=>{try{old.disconnect();}catch(e){}},9000);}
+  drone.sess=AC.createGain();drone.sess.connect(droneBus);
+  drone.rec=rec;drone.idx=0;drone.next=t+0.05;
+}
 function droneTick(){
   if(!drone.on) return;
-  const now=AC.currentTime,s3=isVoice()?saEff():saEff()/2,fs=[s3*({m:2/3,N:15/16}[raga().tanpura]||0.75),s3,s3*Math.pow(2,3/1200),s3/2];
+  if(S.tanSound==='rec'){recLoad();recDecode();}
+  const want=recChoice(),cur=drone.rec;
+  if(want?(!cur||cur.set!==want.set||Math.abs(cur.rate-want.rate)>1e-4):cur) droneSwap(want);
+  const now=AC.currentTime;
+  if(drone.rec){
+    while(drone.next<now+1.5){const t=Math.max(drone.next,now+0.01);drone.next=t+recLoop(t);}
+    return;
+  }
+  const s3=isVoice()?saEff():saEff()/2,fs=[s3*({m:2/3,N:15/16}[raga().tanpura]||0.75),s3,s3*Math.pow(2,3/1200),s3/2];
   while(drone.next<now+1.2){
     const i=drone.idx%4;
     pluck(fs[i],Math.max(drone.next,now+0.01),i===3?0.2:0.15,drone.sess);
@@ -200,6 +250,8 @@ function droneTick(){
 function droneStart(){
   audio();if(drone.on) return;
   drone.sess=AC.createGain();drone.sess.connect(droneBus);
+  if(S.tanSound==='rec'){recLoad();recDecode();}
+  drone.rec=recChoice();
   drone.on=true;drone.idx=0;drone.next=AC.currentTime+0.06;droneTick();
   drone.timer=setInterval(droneTick,200);syncDrone();
 }
@@ -207,7 +259,7 @@ function droneStop(){
   if(!drone.on) return;
   drone.on=false;clearInterval(drone.timer);
   const g=drone.sess,t=AC.currentTime;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+0.5);
-  setTimeout(()=>{try{g.disconnect();}catch(e){}},6500);drone.sess=null;syncDrone();
+  setTimeout(()=>{try{g.disconnect();}catch(e){}},6500);drone.sess=null;drone.rec=null;syncDrone();
 }
 const droneToggle=()=>{track('tanpura_toggled',{on:!drone.on});return drone.on?droneStop():droneStart();};
 
@@ -1370,6 +1422,7 @@ function syncSettings(){
   $('#fine').value=FL().fine;$('#fineV').textContent=(FL().fine>0?'+':'')+FL().fine+'¢';
   $$('#inton button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inton));
   $('#gap').value=S.gap;$('#gapV').textContent=S.gap.toFixed(1)+' s';
+  $$('#tanSound button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.tanSound));
   $('#strict').value=S.strict;$('#strictV').textContent=(S.strict>0?'+':'')+S.strict;
   $('#gateV').textContent=S.gate+' dB';$('#autoMute').checked=S.autoMute;$('#chimeOn').checked=S.chime;$('#clickOn').checked=S.click;$('#standOn').checked=S.stand;
   $('#standBtn').setAttribute('aria-pressed',S.stand);document.documentElement.classList.toggle('stand',S.stand);
@@ -1628,6 +1681,7 @@ document.addEventListener('click',e=>{
   if(d.openCoach!==undefined) return openSheet('coach');
   if(d.v&&t.parentElement.id==='gdMode'){D.mode=d.v;store.set('gdMode',D.mode);if(D.mode==='listen'&&!coach.on) micStart();syncGdSettings();return;}
   if(d.v&&t.parentElement.id==='inton'){S.inton=d.v;saveS();syncSettings();retune();return;}
+  if(d.v&&t.parentElement.id==='tanSound'){S.tanSound=d.v;saveS();syncSettings();track('tanpura_sound',{sound:d.v});if(drone.on) droneTick();return;}
   switch(t.id){
     case 'droneBtn':return droneToggle();
     case 'metroBtn':return metroToggle();
@@ -1739,4 +1793,6 @@ if(!S[welcomeKey]) $('#welcome').hidden=false;
 const hashTab=(location.hash||'').replace('#','');
 setTab(TABS.includes(hashTab)?hashTab:store.get('tab','flute'),true);
 window.addEventListener('beforeunload',()=>{saveDay();endSustain();});
+// fetch the recordings a few seconds after the page settles, so the tanpura is ready when pressed
+if(S.tanSound==='rec') window.addEventListener('load',()=>setTimeout(recLoad,2500));
 })();

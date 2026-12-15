@@ -371,6 +371,7 @@
   <span><kbd>Space</kbd> start / pause</span><span><kbd>D</kbd> tanpura</span><span><kbd>T</kbd> metronome</span><span><kbd>M</kbd> microphone</span><span><kbd>1</kbd>–<kbd>4</kbd> switch tabs</span>
   <span id="storeNote" hidden>Progress can't be saved in this view, so it resets when you close the page.</span>
   <span>Runs entirely in your browser. Microphone audio never leaves your device, and progress is saved only on this device. Anonymous usage stats (page views, clicks and features used) help me improve it.</span>
+  <span>Recorded tanpura: <a href="https://freesound.org/people/sankalp/packs/9571/" rel="noopener">Acoustic Tanpura</a> by sankalp on Freesound, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>, cut into loops and retuned.</span>
   <span><a href="/tools/">More tools</a> · <a href="/">pixelsbypavan.com</a></span>
 </footer>
 
@@ -457,7 +458,9 @@
   </section>
   <section>
     <h3>Tanpura</h3>
-    <div class="field"><span>Time between plucks <b class="mono" id="gapV">1.4 s</b></span><input type="range" id="gap" min="0.9" max="2.4" step="0.1" aria-label="Time between tanpura plucks"></div>
+    <div class="set-row"><span>Sound</span><div class="seg" id="tanSound"><button data-v="rec">Recorded</button><button data-v="syn">Synth</button></div></div>
+    <p class="muted" style="font-size:.85rem">Recorded is a real acoustic tanpura, retuned to your Sa. It covers ragas with Pa or Ma on the first string; Ni ragas and keys far from the recordings use the synth.</p>
+    <div class="field"><span>Time between plucks (synth) <b class="mono" id="gapV">1.4 s</b></span><input type="range" id="gap" min="0.9" max="2.4" step="0.1" aria-label="Time between tanpura plucks"></div>
   </section>
   <section>
     <h3>Detector</h3>
