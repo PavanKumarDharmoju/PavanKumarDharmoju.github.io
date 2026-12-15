@@ -76,6 +76,7 @@
  "featureList": [
   "Tanpura drone in all 12 keys, with Western and harmonium (Kali and Safed) names",
   "First string tuned to Pa, Ma or Ni",
+  "Recorded acoustic tanpura, retuned to any Sa",
   "Two tanpuras for a fuller, stereo drone",
   "Adjustable jawari (buzz)",
   "Adjustable plucking speed",
@@ -144,10 +145,10 @@
   },
   {
    "@type": "Question",
-   "name": "Is this a recording?",
+   "name": "Is this a real tanpura recording?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "No. Each pluck is synthesised live in your browser, so it never loops or skips and can be tuned to any pitch."
+    "text": "By default, yes: Recorded plays a real acoustic tanpura, retuned to your Sa and looped seamlessly. It covers Pa and Ma tunings in the Normal octave. Synth builds each pluck live in your browser instead, so it works in every key, octave and tuning, with adjustable speed and jawari."
    }
   }
  ]
@@ -206,6 +207,7 @@
       <div class="seg" id="sound" role="group" aria-label="Sound">
         <button data-v="rec" aria-pressed="true">Recorded</button><button data-v="syn" aria-pressed="false">Synth</button>
       </div>
+      <p class="muted" id="recNote" style="font-size:.85rem;flex-basis:100%" hidden></p>
     </div>
 
     <div class="tp-row">
@@ -219,7 +221,7 @@
       <label class="eyebrow" for="jaw">Jawari</label>
       <div class="tp-range"><input type="range" id="jaw" min="0" max="100" step="1"><output id="jawV"></output></div>
     </div>
-    <div class="tp-row">
+    <div class="tp-row" id="speedRow">
       <label class="eyebrow" for="speed">Speed</label>
       <div class="tp-range"><input type="range" id="speed" min="0.8" max="2.6" step="0.1"><output id="speedV"></output></div>
     </div>
@@ -247,6 +249,7 @@
     <ul>
       <li><b>All 12 keys</b>, named as Western notes (like C#) and harmonium keys (like Kali 1).</li>
       <li><b>Pa, Ma or Ni</b> for the first string, to suit the raga.</li>
+      <li><b>A real recorded tanpura</b>, retuned to your Sa, or a synthesised one that works in every key, octave and tuning.</li>
       <li><b>Two tanpuras and adjustable jawari</b>: a second tanpura on the other side for a fuller, wider drone, and as much of the buzzing shimmer as you like.</li>
       <li><b>Speed and fine tuning</b>, so the drone matches your pace and your instrument.</li>
       <li><b>Three octaves</b>: the usual drone range by default, lower for a deeper drone, higher for a brighter one.</li>
@@ -259,7 +262,7 @@
       <details><summary>What do Kali and Safed mean?</summary><p>They are harmonium key names: Safed keys are white and Kali keys are black. Safed 1 is C, Kali 1 is C#, Safed 2 is D, and so on up the octave.</p></details>
       <details><summary>Which octave should I pick?</summary><p>The default suits most singers and the bansuri, since the tanpura sits around the voice's lower range. Choose Lower for a deeper, softer drone and Higher for a brighter one that's easier to hear on small speakers.</p></details>
       <details><summary>Does it work on my phone?</summary><p>Yes. Press play and keep the page open; the screen stays on while the tanpura plays. If you hear nothing, check that your phone isn't on silent mode.</p></details>
-      <details><summary>Is this a recording?</summary><p>No. Each pluck is synthesised live in your browser, so it never loops or skips and can be tuned to any pitch.</p></details>
+      <details><summary>Is this a real tanpura recording?</summary><p>By default, yes: Recorded plays a real acoustic tanpura, retuned to your Sa and looped seamlessly. It covers Pa and Ma tunings in the Normal octave. Synth builds each pluck live in your browser instead, so it works in every key, octave and tuning, with adjustable speed and jawari.</p></details>
     </div>
     <p class="about-alt">For live pitch feedback, ragas, a taal metronome and daily riyaz, try the <a href="/tools/singing/">Singing Companion</a> or the <a href="/tools/bansuri/">Bansuri Companion</a>.</p>
   </div>
@@ -268,6 +271,7 @@
 <footer>
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd> <kbd>→</kbd> change key</span>
   <span>Runs entirely in your browser. Anonymous usage stats (page views and buttons used) help me improve it.</span>
+  <span>Recorded tanpura: <a href="https://freesound.org/people/sankalp/packs/9571/" rel="noopener">Acoustic Tanpura</a> by sankalp on Freesound, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>, cut into loops and retuned.</span>
   <span><a href="/tools/">More tools</a> · <a href="/">pixelsbypavan.com</a></span>
 </footer>
 
@@ -345,54 +349,57 @@
     o1.onended=function(){try{g.disconnect();}catch(e){}};
   }
 
-  /* recorded plucks: real tanpura strings, pitch-shifted to your Sa (loaded only if present) */
-  var HAS_REC=false; // set true once /assets/audio/tanpura/ holds licensed recordings
-  var REC={sets:null,loading:false};
+  /* recorded tanpura: loops of a real acoustic tanpura (see /assets/audio/tanpura/CREDITS.md), sped up or slowed down to your Sa */
+  var HAS_REC=true;
+  var REC={sets:null,loading:false,gain:0.21};
   function loadRec(){
     if(!HAS_REC||REC.sets||REC.loading) return;REC.loading=true;
     fetch('/assets/audio/tanpura/manifest.json').then(function(r){if(!r.ok) throw 0;return r.json();}).then(function(m){
       audio();
-      var jobs=[];m.sets.forEach(function(set){set.buf={};Object.keys(set.files).forEach(function(k){
-        jobs.push(fetch('/assets/audio/tanpura/'+set.files[k]).then(function(r){return r.arrayBuffer();}).then(function(ab){
-          return new Promise(function(res,rej){AC.decodeAudioData(ab,res,rej);});}).then(function(b){set.buf[k]=b;}));
-      });});
-      return Promise.all(jobs).then(function(){REC.sets=m.sets;$('#soundRow').hidden=false;sync();});
+      return Promise.all(m.sets.map(function(set){
+        return fetch('/assets/audio/tanpura/'+set.file).then(function(r){if(!r.ok) throw 0;return r.arrayBuffer();})
+          .then(function(ab){return new Promise(function(res,rej){AC.decodeAudioData(ab,res,rej);});}).then(function(b){set.buf=b;});
+      })).then(function(){REC.sets=m.sets;$('#soundRow').hidden=false;sync();});
     }).catch(function(){REC.loading=false;});
   }
-  function recPluck(str,t,amp,dest,detune){
+  // the recording closest to your Sa with the same first string, if it needs no more than about 5 semitones of shifting
+  function recSet(){
+    if(!REC.sets||S.sound!=='rec') return null;
     var want=sa(),best=null,bd=1e9;
-    (REC.sets||[]).forEach(function(set){
-      if(!set.buf[str.id]) return;
-      var d=Math.abs(Math.log2(want/set.sa));if(d<bd){bd=d;best=set;}
-    });
-    if(!best) return false;
-    var buf=best.buf[str.id],src=AC.createBufferSource();src.buffer=buf;
-    src.playbackRate.value=str.f/(best.sa*RATIO[str.id])*Math.pow(2,detune/1200);
-    var g=AC.createGain(),end=t+Math.min(buf.duration/src.playbackRate.value,9);
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(amp*2.4,t+0.006);
-    g.gain.setValueAtTime(amp*2.4,end-0.8);g.gain.linearRampToValueAtTime(0,end);
-    src.connect(g);g.connect(dest);src.start(t);src.stop(end+0.05);
-    src.onended=function(){try{g.disconnect();}catch(e){}};
-    return true;
+    REC.sets.forEach(function(set){if(set.first!==S.first) return;var d=Math.abs(Math.log2(want/set.sa));if(d<bd){bd=d;best=set;}});
+    if(!best) return null;
+    var r=want/best.sa;return (r>=0.74&&r<=1.42)?{set:best,rate:r}:null;
   }
-  var RATIO={P:0.75,m:2/3,N:15/16,S:1,s:0.5};
-  function pluck(str,t,amp,dest,detune){
-    if(S.sound==='rec'&&REC.sets&&recPluck(str,t,amp,dest,detune)) return;
-    synthPluck(str.f,t,amp,dest,detune);
+  var FADE_IN=new Float32Array(64),FADE_OUT=new Float32Array(64);
+  for(var q=0;q<64;q++){FADE_IN[q]=Math.sin(Math.PI/2*q/63);FADE_OUT[q]=Math.cos(Math.PI/2*q/63);}
+  // one pass through the loop, crossfading into the next; "from" starts partway in (the second tanpura begins mid-cycle)
+  function recLoop(v,V,t,from){
+    var R=D.rec,rate=R.rate*Math.pow(2,V.detune/1200),set=R.set,off=from||0,L=(set.loop-off)/rate,X=set.xfade/rate,Xin=off?0.25:X;
+    var src=AC.createBufferSource();src.buffer=set.buf;src.playbackRate.value=rate;
+    var g=AC.createGain(),amp=REC.gain*V.amp;
+    g.gain.setValueCurveAtTime(FADE_IN.map(function(y){return y*amp;}),t,Xin);
+    g.gain.setValueCurveAtTime(FADE_OUT.map(function(y){return y*amp;}),t+L,X);
+    src.connect(g);g.connect(v.out);src.start(t,off);src.stop(t+L+X+0.05);
+    src.onended=function(){try{g.disconnect();}catch(e){}};
+    return L;
   }
 
-  /* one or two tanpuras: the second sits a little to the right, a few cents apart and half a pluck behind */
+  /* one or two tanpuras: the second sits a little to the right, a few cents apart and half a cycle behind */
   var VOICES=[{pan:-0.28,detune:0,amp:1,lag:0},{pan:0.32,detune:4,amp:0.8,lag:0.5}];
-  var D={on:false,timer:0,sess:null,lock:null,shown:[],v:[]};
+  var D={on:false,timer:0,sess:null,lock:null,shown:[],v:[],rec:null};
   function tick(){
     if(!D.on) return;
     var now=AC.currentTime,fs=strings();
     D.v.forEach(function(v,n){
       if(n>0&&S.pair<2) {v.next=Math.max(v.next,now+0.2);return;}
+      if(D.rec){
+        while(v.next<now+1.5){var t=Math.max(v.next,now+0.01);v.next=t+recLoop(v,VOICES[n],t,v.from);v.from=0;}
+        return;
+      }
       while(v.next<now+1.2){
-        var i=v.idx%4,t=Math.max(v.next,now+0.01),amp=(i===3?0.2:0.15)*VOICES[n].amp;
-        pluck(fs[i],t,amp,v.out,VOICES[n].detune);
-        if(n===0) D.shown.push({i:i,t:t});
+        var i=v.idx%4,t2=Math.max(v.next,now+0.01),amp=(i===3?0.2:0.15)*VOICES[n].amp;
+        synthPluck(fs[i].f,t2,amp,v.out,VOICES[n].detune);
+        if(n===0) D.shown.push({i:i,t:t2});
         v.next+=S.gap*(i===3?1.3:1);v.idx++;
       }
     });
@@ -411,11 +418,13 @@
   function start(){
     audio();if(D.on) return;
     D.sess=AC.createGain();D.sess.connect(bus);
-    var t0=AC.currentTime+0.06;
+    D.rec=recSet();
+    var t0=AC.currentTime+0.06,span=D.rec?D.rec.set.loop/D.rec.rate:S.gap;
     D.v=VOICES.map(function(V){
       var out=AC.createGain();
       if(AC.createStereoPanner){var p=AC.createStereoPanner();p.pan.value=V.pan;out.connect(p);p.connect(D.sess);}else out.connect(D.sess);
-      return {out:out,idx:0,next:t0+V.lag*S.gap};
+      // recorded: both tanpuras start together, the second from the middle of its cycle
+      return D.rec?{out:out,idx:0,next:t0,from:V.lag*D.rec.set.loop}:{out:out,idx:0,next:t0+V.lag*span};
     });
     D.on=true;D.shown=[];tick();
     D.timer=setInterval(tick,50);wake(true);sync();
@@ -424,9 +433,9 @@
     if(!D.on) return;
     D.on=false;clearInterval(D.timer);
     var g=D.sess,t=AC.currentTime;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+0.5);
-    setTimeout(function(){try{g.disconnect();}catch(e){}},9500);D.sess=null;wake(false);sync();
+    setTimeout(function(){try{g.disconnect();}catch(e){}},1000);D.sess=null;wake(false);sync();
   }
-  function toggle(){var on=!D.on;track('tanpura_toggled',{on:on,key:WN[S.key],octave:S.oct,first:S.first,pair:S.pair,sound:REC.sets?S.sound:'syn'});return on?start():stop();}
+  function toggle(){var on=!D.on;track('tanpura_toggled',{on:on,key:WN[S.key],octave:S.oct,first:S.first,pair:S.pair,sound:recSet()?'rec':'syn'});return on?start():stop();}
   // retune: restart the cycle on the new pitch
   function retune(){if(D.on){stop();start();}}
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&D.on) wake(true);});
@@ -456,18 +465,22 @@
     $('#jaw').value=S.jaw;$('#jawV').textContent=S.jaw+'%';
     [].forEach.call(document.querySelectorAll('#pair button'),function(b){b.setAttribute('aria-pressed',+b.dataset.v===S.pair);});
     [].forEach.call(document.querySelectorAll('#sound button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===S.sound);});
-    $('#jawRow').hidden=!!(REC.sets&&S.sound==='rec');
+    var rec=recSet(),wantRec=!!(REC.sets&&S.sound==='rec');
+    $('#jawRow').hidden=!!rec;$('#speedRow').hidden=!!rec;
+    var note=$('#recNote');note.hidden=!(wantRec&&!rec);
+    if(wantRec&&!rec) note.textContent=S.first==='N'?'The recordings have Pa and Ma tunings only, so Ni uses the synth.':'Recordings cover the Normal octave; this setting uses the synth.';
+    [].forEach.call(document.querySelectorAll('.tp-strings'),function(el){el.style.visibility=rec?'hidden':'';});
   }
   $('#play').addEventListener('click',toggle);
   keys.addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.key=+b.dataset.k;save();sync();retune();track('tanpura_key',{key:WN[S.key]});});
-  $('#first').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.first=b.dataset.v;save();sync();track('tanpura_first',{first:S.first});});
+  $('#first').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.first=b.dataset.v;save();sync();retune();track('tanpura_first',{first:S.first});});
   $('#oct').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.oct=+b.dataset.v;save();sync();retune();track('tanpura_octave',{octave:S.oct});});
   $('#speed').addEventListener('input',function(e){S.gap=+e.target.value;save();sync();});
   $('#fine').addEventListener('input',function(e){S.fine=+e.target.value;save();sync();});
   $('#fine').addEventListener('change',retune);
   $('#vol').addEventListener('input',function(e){S.vol=+e.target.value;save();sync();if(bus) bus.gain.setTargetAtTime(volCurve(S.vol)*MAKEUP,AC.currentTime,0.05);});
   $('#pair').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.pair=+b.dataset.v;save();sync();track('tanpura_pair',{pair:S.pair});});
-  $('#sound').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.sound=b.dataset.v;save();sync();track('tanpura_sound',{sound:S.sound});});
+  $('#sound').addEventListener('click',function(e){var b=e.target.closest('button');if(!b) return;S.sound=b.dataset.v;save();sync();retune();track('tanpura_sound',{sound:S.sound});});
   $('#jaw').addEventListener('input',function(e){S.jaw=+e.target.value;save();sync();});
   document.addEventListener('keydown',function(e){
     if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;

@@ -1,0 +1,9 @@
+{
+ "credit": "Acoustic Tanpura 4, 5, 10 and 12 by sankalp (freesound.org/people/sankalp/packs/9571), CC BY 4.0. Trimmed into loops, level-matched and retuned.",
+ "sets": [
+  {"first": "P", "sa": 138.74, "file": "pa-cs.mp3", "loop": 11.46, "xfade": 0.8},
+  {"first": "m", "sa": 139.0, "file": "ma-cs.mp3", "loop": 11.88, "xfade": 0.8},
+  {"first": "P", "sa": 235.23, "file": "pa-as.mp3", "loop": 9.06, "xfade": 0.8},
+  {"first": "m", "sa": 235.38, "file": "ma-as.mp3", "loop": 8.94, "xfade": 0.8}
+ ]
+}
